@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Services\Circulation;
 use Illuminate\Http\Request;
 
 class CatalogController extends Controller
@@ -24,6 +25,9 @@ class CatalogController extends Controller
 
     private function render(Request $request, ?Category $category)
     {
+        // Reservasi kedaluwarsa dilepas dulu agar status "tersedia" di katalog akurat.
+        app(Circulation::class)->expireHolds();
+
         $filters = $request->validate([
             'q' => 'nullable|string|max:100',
             'sort' => 'nullable|in:'.implode(',', self::SORTS),

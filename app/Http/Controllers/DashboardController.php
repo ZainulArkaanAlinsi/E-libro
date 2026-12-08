@@ -5,15 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
+use App\Models\Reservation;
 use App\Models\User;
+use App\Services\Circulation;
 use App\Services\PythonService;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request, PythonService $python)
+    public function index(Request $request, PythonService $python, Circulation $circulation)
     {
         $user = $request->user();
+        $circulation->expireHolds();
 
         if ($user->isAdmin()) {
             $pendingBorrow = Borrow::with(['user', 'book'])
@@ -26,11 +29,13 @@ class DashboardController extends Controller
                 'books' => Book::count(),
                 'available' => Book::where('status', Book::STATUS_AVAILABLE)->count(),
                 'borrowed' => Borrow::where('status', Borrow::STATUS_BORROWED)->count(),
-                'overdue' => Borrow::where('status', Borrow::STATUS_BORROWED)->where('returned_at', '<', now())->count(),
+                'overdue' => Borrow::overdue()->count(),
                 'members' => User::where('role', 'user')->count(),
                 'readable' => Book::readableOnline()->count(),
                 'categories' => Category::count(),
                 'pending' => $pendingBorrow->count(),
+                'reservations' => Reservation::active()->count(),
+                'fines' => (int) Borrow::unsettledFines()->sum('fine_amount'),
             ];
             $stats = $python->stats();
 
@@ -45,8 +50,10 @@ class DashboardController extends Controller
             ->filter(fn ($session) => $session->book !== null);
         $favoritesCount = $user->favorites()->count();
         $suggestions = Book::published()->readableOnline()->with('category')->inRandomOrder()->take(6)->get();
+        $holds = $user->reservations()->with('book')->where('status', Reservation::STATUS_READY)->get();
+        $fineTotal = $user->unsettledFineTotal();
 
-        return view('member.dashboard', compact('active', 'reading', 'favoritesCount', 'suggestions'));
+        return view('member.dashboard', compact('active', 'reading', 'favoritesCount', 'suggestions', 'holds', 'fineTotal'));
     }
 
     public function borrowList(Request $request)

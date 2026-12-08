@@ -12,6 +12,23 @@
             $borrowed = $active->where('status', 'borrowed');
             $overdue = $borrowed->filter(fn ($b) => $b->returned_at && $b->returned_at->isPast());
         @endphp
+        @foreach ($holds as $hold)
+            <div class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-forest/30 bg-forest-50 p-4 text-sm" role="status">
+                <x-icon name="check" class="h-5 w-5 shrink-0 text-forest" />
+                <p class="flex-1">Reservasi <strong>{{ $hold->book->title }}</strong> siap diambil. Ajukan pinjam sebelum {{ $hold->expires_at->translatedFormat('d M Y, H:i') }}.</p>
+                <form action="{{ route('borrow.request', $hold->book_id) }}" method="POST">@csrf
+                    <button class="btn-primary h-9 min-h-0 px-3 text-xs">Ajukan pinjam</button>
+                </form>
+            </div>
+        @endforeach
+        @if ($fineTotal > 0)
+            <a href="{{ route('member.borrows') }}" class="mt-6 flex items-center gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900">
+                <x-icon name="alert" class="h-5 w-5 shrink-0" />
+                <span class="flex-1">Denda belum lunas <strong><x-rupiah :amount="$fineTotal" /></strong>. Peminjaman dan reservasi baru ditahan sampai lunas.</span>
+                <x-icon name="arrow-right" class="h-4 w-4" />
+            </a>
+        @endif
+
         <div class="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
             @foreach ([
                 ['Sedang dipinjam', $borrowed->count(), 'book'],

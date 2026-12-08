@@ -4,13 +4,18 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Services\Circulation;
 use Illuminate\Http\Request;
 
 class MemberController extends Controller
 {
-    public function borrows(Request $request)
+    public function borrows(Request $request, Circulation $circulation)
     {
+        $circulation->expireHolds();
         $borrows = $request->user()->borrows()->with('book')->latest()->get();
+        $reservations = $request->user()->reservations()->active()->with('book')->orderBy('id')->get();
+        $fineTotal = $request->user()->unsettledFineTotal();
+        $payments = $request->user()->finePayments()->where('status', '!=', 'cancelled')->latest()->limit(10)->get();
 
         $groups = [
             'active' => $borrows->where('status', Borrow::STATUS_BORROWED),
@@ -18,7 +23,7 @@ class MemberController extends Controller
             'history' => $borrows->whereIn('status', [Borrow::STATUS_RETURNED, Borrow::STATUS_LOST, Borrow::STATUS_REJECTED]),
         ];
 
-        return view('member.borrows', compact('groups'));
+        return view('member.borrows', compact('groups', 'reservations', 'fineTotal', 'payments'));
     }
 
     public function favorites(Request $request)

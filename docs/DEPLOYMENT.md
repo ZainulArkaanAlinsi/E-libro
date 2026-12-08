@@ -31,6 +31,12 @@ Pushing to `main` redeploys both services (blueprint auto-sync).
 | `PYTHON_SERVICE_URL` | web | **Public** URL of the Python service. Free instances cannot receive private-network traffic. |
 | `PYTHON_SERVICE_TIMEOUT` | web | Seconds; default 3, set to 8 on Render (cold starts). |
 | `DATABASE_URL`, `SERVICE_TOKEN` | python | DB connection and token for `POST /import`. |
+| `LIBRARY_TIMEZONE` | web | Timezone for counting late calendar days; default `Asia/Jakarta`. |
+| `LIBRARY_LOAN_DAYS` | web | Loan length in days; default 7. |
+| `LIBRARY_FINE_PER_DAY` | web | Late fine in rupiah per calendar day past the due date; default 1000. |
+| `LIBRARY_LOST_BOOK_FEE` | web | Replacement fee in rupiah for a lost book, added to the late fine; default 50000. |
+| `LIBRARY_HOLD_DAYS` | web | Days a returned book is held for the first reserver; default 3. |
+| `LIBRARY_MAX_RESERVATIONS` | web | Active reservations allowed per member; default 3. |
 
 Never commit real values. Local development uses process environment variables.
 
@@ -81,4 +87,8 @@ deploy keeps working against the newer schema.
 ```bash
 php artisan books:import --subjects=classics,poetry --limit=50   # add or backfill books
 php artisan migrate --force
+php artisan library:expire-holds   # expire reservations past their pickup window
 ```
+
+Expired holds are also cleared whenever the home page, the catalogue, a book page, the
+member dashboard or an admin circulation page is opened, so no cron job is required on the free tier.
