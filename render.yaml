@@ -31,11 +31,12 @@ services:
         value: database
       - key: CACHE_STORE
         value: database
+      # Free instance Render tidak menerima traffic private network,
+      # jadi pakai URL publik service Python.
       - key: PYTHON_SERVICE_URL
-        fromService:
-          type: web
-          name: elibro-python
-          property: hostport
+        value: https://elibro-python-ih47.onrender.com
+      - key: PYTHON_SERVICE_TIMEOUT
+        value: "8"
 
   # Python service (rekomendasi, statistik, pencarian, import) - FastAPI
   - type: web
