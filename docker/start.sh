@@ -10,10 +10,12 @@ php artisan config:cache
 php artisan route:cache
 php artisan view:cache
 
-# Isi/lengkapi katalog dari Open Library bila database kosong atau belum punya
-# kategori (deploy pertama versi katalog publik). Berjalan di background agar
-# server langsung menerima request; import aman diulang (idempoten).
-if [ "$(php artisan tinker --execute='echo App\Models\Category::count();')" = "0" ]; then
+# Isi/lengkapi katalog dari Open Library bila database kosong atau masih ada
+# buku hasil import yang belum berkategori (mis. import terpotong saat redeploy).
+# Berjalan di background agar server langsung menerima request; import idempoten
+# sehingga aman dilanjutkan di boot berikutnya.
+PENDING=$(php artisan tinker --execute='echo App\Models\Book::count() === 0 || App\Models\Book::whereNull("category_id")->where("image", "like", "https://covers.openlibrary.org/%")->exists() ? 1 : 0;')
+if [ "$PENDING" = "1" ]; then
     (php artisan books:import --limit=30 || echo "Book import failed, continuing") &
 fi
 
