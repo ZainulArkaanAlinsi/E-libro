@@ -87,7 +87,7 @@ it('shows pending requests on the admin dashboard', function () {
     $book = Book::factory()->create();
     Borrow::create(['user_id' => User::factory()->create()->id, 'book_id' => $book->id, 'returned_at' => now()->addDays(7)]);
 
-    $this->actingAs(admin())->get('/')->assertOk()->assertSee($book->title);
+    $this->actingAs(admin())->get(route('dashboard.index'))->assertOk()->assertSee($book->title);
 });
 
 it('updates a book without re-uploading image and keeping the same title', function () {

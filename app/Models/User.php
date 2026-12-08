@@ -52,4 +52,19 @@ class User extends Authenticatable
     {
         return $this->hasMany(Borrow::class);
     }
+
+    public function favorites()
+    {
+        return $this->belongsToMany(Book::class, 'favorites')->withTimestamps();
+    }
+
+    public function readingSessions()
+    {
+        return $this->hasMany(ReadingSession::class);
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
 }

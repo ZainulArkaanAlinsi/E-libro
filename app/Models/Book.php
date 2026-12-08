@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class Book extends Model
@@ -13,6 +15,17 @@ class Book extends Model
     public const STATUS_AVAILABLE = 'available';
 
     public const STATUS_UNAVAILABLE = 'unavailable';
+
+    /** Hak baca online terverifikasi publik (public domain, dibaca lewat Internet Archive). */
+    public const ACCESS_PUBLIC_DOMAIN = 'public_domain';
+
+    /** Hanya bisa dipinjam fisik; tidak ada salinan digital yang boleh dibagikan. */
+    public const ACCESS_PHYSICAL_ONLY = 'physical_only';
+
+    public const ACCESS_TYPES = [
+        self::ACCESS_PUBLIC_DOMAIN => 'Public domain — baca online gratis',
+        self::ACCESS_PHYSICAL_ONLY => 'Hanya pinjam fisik',
+    ];
 
     protected $fillable = [
         'title',
@@ -24,11 +37,20 @@ class Book extends Model
         'image',
         'status',
         'borrow_count',
+        'category_id',
+        'isbn',
+        'publisher',
+        'ol_key',
+        'ia_identifier',
+        'access_type',
+        'is_published',
     ];
 
     protected $attributes = [
         'status' => self::STATUS_AVAILABLE,
         'borrow_count' => 0,
+        'access_type' => self::ACCESS_PHYSICAL_ONLY,
+        'is_published' => true,
     ];
 
     protected function casts(): array
@@ -36,12 +58,49 @@ class Book extends Model
         return [
             'page_count' => 'integer',
             'borrow_count' => 'integer',
+            'published_year' => 'integer',
+            'is_published' => 'boolean',
         ];
     }
 
     public function borrows()
     {
         return $this->hasMany(Borrow::class);
+    }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
+    }
+
+    public function scopePublished(Builder $query): Builder
+    {
+        return $query->where('is_published', true);
+    }
+
+    public function scopeReadableOnline(Builder $query): Builder
+    {
+        return $query->where('access_type', self::ACCESS_PUBLIC_DOMAIN)->whereNotNull('ia_identifier');
+    }
+
+    /**
+     * Cari judul, penulis, atau ISBN tanpa peduli huruf besar/kecil (SQLite & PostgreSQL).
+     */
+    public function scopeSearch(Builder $query, ?string $term): Builder
+    {
+        $term = trim((string) $term);
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = '%'.addcslashes(mb_strtolower($term), '%_\\').'%';
+
+        return $query->where(function (Builder $q) use ($like, $term) {
+            // ESCAPE eksplisit: SQLite tidak punya escape bawaan, PostgreSQL memakai backslash.
+            $q->whereRaw("LOWER(title) LIKE ? ESCAPE '\'", [$like])
+                ->orWhereRaw("LOWER(author) LIKE ? ESCAPE '\'", [$like])
+                ->orWhere('isbn', $term);
+        });
     }
 
     /**
@@ -56,9 +115,11 @@ class Book extends Model
             return asset('storage/book-images/'.$this->image);
         }
 
+        $title = e(Str::limit($this->title ?? 'E-Libro', 28));
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="450" viewBox="0 0 300 450">'
-            .'<rect width="300" height="450" fill="#F6BCBA"/>'
-            .'<text x="150" y="235" font-family="sans-serif" font-size="28" fill="#6B21A8" text-anchor="middle">No Cover</text>'
+            .'<rect width="300" height="450" fill="#34483B"/>'
+            .'<rect x="18" y="18" width="264" height="414" fill="none" stroke="#A58A69" stroke-width="2"/>'
+            .'<text x="150" y="225" font-family="Georgia, serif" font-size="20" fill="#ECEDE6" text-anchor="middle">'.$title.'</text>'
             .'</svg>';
 
         return 'data:image/svg+xml;base64,'.base64_encode($svg);
@@ -83,6 +144,51 @@ class Book extends Model
     public function isAvailable(): bool
     {
         return $this->status === self::STATUS_AVAILABLE;
+    }
+
+    public function isReadableOnline(): bool
+    {
+        return $this->access_type === self::ACCESS_PUBLIC_DOMAIN && filled($this->ia_identifier);
+    }
+
+    /**
+     * URL pembaca Internet Archive (BookReader) untuk buku public domain.
+     */
+    public function readerEmbedUrl(): ?string
+    {
+        if (! $this->isReadableOnline()) {
+            return null;
+        }
+
+        return 'https://archive.org/embed/'.rawurlencode($this->ia_identifier);
+    }
+
+    public function sourceUrl(): ?string
+    {
+        return $this->ia_identifier ? 'https://archive.org/details/'.rawurlencode($this->ia_identifier) : null;
+    }
+
+    /**
+     * Deskripsi singkat dan faktual untuk meta description.
+     */
+    public function metaDescription(): string
+    {
+        $parts = [Str::limit(trim(preg_replace('/\s+/', ' ', (string) $this->description)), 100)];
+        $parts[] = $this->isReadableOnline()
+            ? 'Baca online gratis (public domain) di E-Libro.'
+            : 'Tersedia untuk dipinjam di E-Libro.';
+
+        return implode(' ', $parts);
+    }
+
+    /**
+     * Tahun terbit minimum. Kolom YEAR MySQL hanya menerima 1901-2155;
+     * PostgreSQL dan SQLite menyimpannya sebagai integer, jadi karya klasik
+     * (mis. public domain abad ke-19) boleh masuk.
+     */
+    public static function minPublishedYear(): int
+    {
+        return (new static)->getConnection()->getDriverName() === 'mysql' ? 1901 : 1000;
     }
 
     /**

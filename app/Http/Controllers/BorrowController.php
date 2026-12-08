@@ -18,7 +18,7 @@ class BorrowController extends Controller
         $user = $request->user();
 
         $error = DB::transaction(function () use ($id, $user) {
-            $book = Book::whereKey($id)->lockForUpdate()->first();
+            $book = Book::published()->whereKey($id)->lockForUpdate()->first();
 
             if (! $book) {
                 return 'Book not found';

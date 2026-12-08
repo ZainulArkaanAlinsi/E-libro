@@ -14,7 +14,7 @@ services:
     healthCheckPath: /up
     envVars:
       - key: APP_NAME
-        value: El Libro
+        value: E-Libro
       - key: APP_KEY
         sync: false
       - key: ADMIN_EMAIL
