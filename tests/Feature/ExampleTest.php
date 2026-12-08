@@ -5,12 +5,13 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-it('redirects guests from dashboard to sign-in', function () {
-    $this->get('/')->assertRedirect(route('sign-in-form'));
+it('redirects guests from the member dashboard to sign-in', function () {
+    $this->get(route('dashboard.index'))->assertRedirect(route('sign-in-form'));
 });
 
-it('shows the user dashboard for logged in users', function () {
+it('shows the member dashboard for logged in users', function () {
     $this->actingAs(User::factory()->create())
-        ->get('/')
-        ->assertOk();
+        ->get(route('dashboard.index'))
+        ->assertOk()
+        ->assertSee('Perpustakaanku');
 });

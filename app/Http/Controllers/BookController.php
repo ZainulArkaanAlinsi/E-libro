@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Models\Category;
 use App\Services\PythonService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,22 +15,24 @@ use Illuminate\Validation\Rule;
 
 class BookController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $books = Book::latest()->paginate(12); // ngebuat cuma manpilkan cuma 10 data doang 
-        return view("books.index", compact("books"));
+        $q = trim((string) $request->query('q'));
+        $books = Book::with('category')->search($q)->latest()->paginate(15)->withQueryString();
+
+        return view('admin.books.index', compact('books', 'q'));
     }
 
     public function create()
     {
-        return view("books.create");
+        return view('admin.books.form', ['book' => new Book, 'categories' => Category::orderBy('name')->get()]);
     }
 
 
     // Simpan buku baru beserta validasi input.
     public function store(Request $request)
     {
-        $data = $request->validate($this->rules(), $this->messages());
+        $data = $this->normalize($request, $request->validate($this->rules(), $this->messages()));
 
         try {
             $data['image'] = $this->storeImage($request);
@@ -47,17 +50,33 @@ class BookController extends Controller
 
     public function show(Request $request, PythonService $python)
     {
-        $book = Book::where('slug', $request->slug)->firstOrFail();
-        $recommendations = $python->recommendations($book->id);
+        $book = Book::published()->with('category')->where('slug', $request->slug)->firstOrFail();
 
-        return view('books.detail', compact('book', 'recommendations'));
+        $recommendations = collect($python->recommendations($book->id));
+        if ($recommendations->isNotEmpty()) {
+            $visible = Book::published()->whereIn('slug', $recommendations->pluck('slug'))->pluck('slug')->all();
+            $recommendations = $recommendations->whereIn('slug', $visible)->values();
+        }
+        if ($recommendations->isEmpty() && $book->category_id) {
+            // Cadangan bila layanan Python tidak tersedia: buku lain di kategori yang sama.
+            $recommendations = Book::published()->where('category_id', $book->category_id)
+                ->whereKeyNot($book->id)->inRandomOrder()->take(6)->get()
+                ->map(fn (Book $b) => ['title' => $b->title, 'slug' => $b->slug, 'author' => $b->author, 'image' => $b->cover_url]);
+        }
+
+        $user = $request->user();
+        $myBorrow = $user ? $user->borrows()->where('book_id', $book->id)
+            ->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->latest()->first() : null;
+        $isFavorite = $user ? $user->favorites()->whereKey($book->id)->exists() : false;
+
+        return view('public.book', compact('book', 'recommendations', 'myBorrow', 'isFavorite'));
     }
 
     public function edit(Request $request)
     {
         $book = Book::where('slug', $request->slug)->firstOrFail();
 
-        return view('books.edit', compact('book'));
+        return view('admin.books.form', ['book' => $book, 'categories' => Category::orderBy('name')->get()]);
     }
 
     public function update(Request $request)
@@ -65,7 +84,7 @@ class BookController extends Controller
         $book = Book::where('slug', $request->slug)->firstOrFail();
 
         // Judul boleh sama dengan judul buku ini sendiri; gambar opsional saat edit.
-        $data = $request->validate($this->rules($book), $this->messages());
+        $data = $this->normalize($request, $request->validate($this->rules($book), $this->messages()));
 
         try {
             if ($request->hasFile('image')) {
@@ -117,6 +136,19 @@ class BookController extends Controller
         return redirect()->route('book.index')->with('success', 'Book deleted successfully');
     }
 
+    private function normalize(Request $request, array $data): array
+    {
+        $data['access_type'] = $data['access_type'] ?? Book::ACCESS_PHYSICAL_ONLY;
+        if ($data['access_type'] !== Book::ACCESS_PUBLIC_DOMAIN) {
+            $data['ia_identifier'] = null;
+        }
+        if ($request->has('is_published')) {
+            $data['is_published'] = $request->boolean('is_published');
+        }
+
+        return $data;
+    }
+
     private function storeImage(Request $request): string
     {
         $image = $request->file('image');
@@ -133,8 +165,14 @@ class BookController extends Controller
             'description' => 'required|max:1000|min:10',
             'page_count' => 'required|integer|min:1',
             'author' => 'required|max:255|min:3',
-            'published_year' => 'required|integer|digits:4|min:1901|max:'.(date('Y') + 1),
-            'image' => [$book ? 'nullable' : 'required', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'published_year' => 'required|integer|digits:4|min:'.Book::minPublishedYear().'|max:'.(date('Y') + 1),
+            'image' => [$book ? 'nullable' : 'required', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
+            'category_id' => 'nullable|exists:categories,id',
+            'isbn' => ['nullable', 'regex:/^(97[89])?\d{9}[\dX]$/'],
+            'publisher' => 'nullable|string|max:255',
+            'access_type' => ['nullable', Rule::in(array_keys(Book::ACCESS_TYPES))],
+            'ia_identifier' => ['nullable', 'required_if:access_type,'.Book::ACCESS_PUBLIC_DOMAIN, 'regex:/^[A-Za-z0-9._-]{3,100}$/'],
+            'is_published' => 'boolean',
         ];
     }
 
@@ -146,6 +184,9 @@ class BookController extends Controller
             'title.max' => 'Judul buku maksimal 255 karakter',
             'title.min' => 'Judul buku minimal 3 karakter',
 
+            'isbn.regex' => 'ISBN harus 10 atau 13 digit tanpa tanda hubung',
+            'ia_identifier.required_if' => 'Buku public domain wajib punya identifier Internet Archive',
+            'ia_identifier.regex' => 'Identifier Internet Archive tidak valid',
             'description.required' => 'Deskripsi buku harus diisi',
             'description.max' => 'Deskripsi buku maksimal 1000 karakter',
             'description.min' => 'Deskripsi buku minimal 10 karakter',

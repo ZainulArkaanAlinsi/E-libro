@@ -1,50 +1,86 @@
 <?php
 
+use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\MemberController as AdminMemberController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowController;
+use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MemberController;
+use App\Http\Controllers\PublicController;
+use App\Http\Controllers\ReaderController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-// Book Route - Admin only (detail boleh semua user login)
-Route::middleware(['auth', 'admin'])->name('book.')->prefix('/book')->group(function () {
-    Route::get('/', [BookController::class, 'index'])->name('index');
-    Route::get('/new', [BookController::class, 'create'])->name('create');
-    Route::post('/new', [BookController::class, 'store'])->name('store');
-    Route::get('/edit/{slug}', [BookController::class, 'edit'])->name('edit');
-    Route::post('/edit/{slug}', [BookController::class, 'update'])->name('update');
-    Route::delete('/delete/{slug}', [BookController::class, 'destroy'])->name('delete');
-    Route::get('/{slug}', [BookController::class, 'show'])->name('show')->withoutMiddleware('admin');
-});
+// ---------------------------------------------------------------------------
+// Situs publik: tanpa login, boleh diindeks mesin pencari.
+// ---------------------------------------------------------------------------
+Route::get('/', [PublicController::class, 'home'])->name('home');
+Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog');
+Route::get('/catalog/categories/{slug}', [CatalogController::class, 'category'])->name('catalog.category');
+Route::get('/book/{slug}', [BookController::class, 'show'])->name('book.show');
+Route::get('/read/{slug}', [ReaderController::class, 'show'])->name('read');
+Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
+Route::get('/robots.txt', [PublicController::class, 'robots'])->name('robots');
+Route::get('/{page}', [PublicController::class, 'page'])
+    ->whereIn('page', ['about', 'services', 'contact', 'privacy', 'terms', 'policies'])
+    ->name('page');
 
-// Dashboard Route
-Route::middleware(['auth'])->name('dashboard.')->group(function () {
-    Route::get('/', [DashboardController::class, 'index'])->name('index');
-    Route::get('/borrow/{slug}', [DashboardController::class, 'borrow'])->name('borrow');
-    Route::get('/borrow-list', [DashboardController::class, 'borrowList'])
-        ->middleware('admin')
-        ->name('borrow-list');
-});
+// URL lama tetap hidup.
+Route::redirect('/book', '/catalog', 301);
+Route::get('/borrow/{slug}', fn (string $slug) => redirect()->route('book.show', $slug, 301))->name('dashboard.borrow');
 
-// Borrow Route
-Route::middleware(['auth'])->name('borrow.')->prefix('/borrows')->group(function () {
-    Route::post('/request/{id}', [BorrowController::class, 'request'])->name('request');
+// ---------------------------------------------------------------------------
+// Anggota (login).
+// ---------------------------------------------------------------------------
+Route::middleware(['auth'])->group(function () {
+    Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard.index');
+    Route::get('/my/borrows', [MemberController::class, 'borrows'])->name('member.borrows');
+    Route::get('/my/favorites', [MemberController::class, 'favorites'])->name('member.favorites');
+    Route::post('/favorites/{book}', [MemberController::class, 'toggleFavorite'])->name('favorite.toggle');
 
-    Route::middleware(['admin'])->group(function () {
-        Route::patch('/accept', [BorrowController::class, 'accept'])->name('accept');
-        Route::patch('/decline', [BorrowController::class, 'decline'])->name('decline');
-        Route::patch('/return', [BorrowController::class, 'markReturned'])->name('return');
-        Route::patch('/lost', [BorrowController::class, 'markLost'])->name('lost');
+    Route::name('borrow.')->prefix('/borrows')->group(function () {
+        Route::post('/request/{id}', [BorrowController::class, 'request'])->name('request');
+
+        Route::middleware(['admin'])->group(function () {
+            Route::patch('/accept', [BorrowController::class, 'accept'])->name('accept');
+            Route::patch('/decline', [BorrowController::class, 'decline'])->name('decline');
+            Route::patch('/return', [BorrowController::class, 'markReturned'])->name('return');
+            Route::patch('/lost', [BorrowController::class, 'markLost'])->name('lost');
+        });
     });
 });
 
-// Auth Route
+// ---------------------------------------------------------------------------
+// Admin / pustakawan.
+// ---------------------------------------------------------------------------
+Route::middleware(['auth', 'admin'])->prefix('/admin')->group(function () {
+    Route::name('book.')->prefix('/books')->group(function () {
+        Route::get('/', [BookController::class, 'index'])->name('index');
+        Route::get('/new', [BookController::class, 'create'])->name('create');
+        Route::post('/new', [BookController::class, 'store'])->name('store');
+        Route::get('/{slug}/edit', [BookController::class, 'edit'])->name('edit');
+        Route::post('/{slug}/edit', [BookController::class, 'update'])->name('update');
+        Route::delete('/{slug}', [BookController::class, 'destroy'])->name('delete');
+    });
+
+    Route::get('/borrows', [DashboardController::class, 'borrowList'])->name('dashboard.borrow-list');
+    Route::get('/categories', [CategoryController::class, 'index'])->name('admin.categories');
+    Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
+    Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('admin.categories.destroy');
+    Route::get('/members', [AdminMemberController::class, 'index'])->name('admin.members');
+});
+Route::redirect('/borrow-list', '/admin/borrows', 301);
+
+// ---------------------------------------------------------------------------
+// Autentikasi.
+// ---------------------------------------------------------------------------
 Route::middleware(['guest'])->group(function () {
     Route::get('/sign-up', [UserController::class, 'signupForm'])->name('sign-up-form');
-    Route::post('/sign-up', [UserController::class, 'register'])->name('register');
+    Route::post('/sign-up', [UserController::class, 'register'])->middleware('throttle:10,1')->name('register');
 
     Route::get('/sign-in', [UserController::class, 'signinFrom'])->name('sign-in-form');
-    Route::post('/sign-in', [UserController::class, 'login'])->name('login');
+    Route::post('/sign-in', [UserController::class, 'login'])->middleware('throttle:10,1')->name('login');
 });
 
 Route::post('/sign-out', [UserController::class, 'logout'])->middleware('auth')->name('logout');

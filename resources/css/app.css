@@ -1,3 +1,30 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html { -webkit-text-size-adjust: 100%; }
+    body { @apply bg-paper text-ink font-sans antialiased; }
+    :focus-visible { @apply outline-none ring-2 ring-forest ring-offset-2 ring-offset-paper; }
+    h1, h2, h3 { text-wrap: balance; }
+}
+
+@layer components {
+    .container-page { @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8; }
+    .btn { @apply inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+    .btn-primary { @apply btn bg-forest text-white hover:bg-forest-700; }
+    .btn-secondary { @apply btn border border-line bg-surface text-ink hover:bg-surface-2; }
+    .btn-ghost { @apply btn text-ink-2 hover:bg-surface-2 hover:text-ink; }
+    .btn-danger { @apply btn bg-red-700 text-white hover:bg-red-800; }
+    .input { @apply block w-full min-h-[44px] rounded-lg border border-line bg-surface px-3 text-sm text-ink placeholder:text-ink-3 focus:border-forest focus:ring-2 focus:ring-forest/20 focus:outline-none; }
+    .label { @apply mb-1.5 block text-sm font-medium text-ink; }
+    .card { @apply rounded-xl border border-line bg-surface; }
+    .chip { @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium; }
+    .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.14em] text-ink-2; }
+    .glass { @apply bg-paper/80 backdrop-blur-md supports-[backdrop-filter]:bg-paper/70; }
+    .prose-book p { @apply mb-4 leading-relaxed; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

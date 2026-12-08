@@ -1,0 +1,13 @@
+{
+  "name": "E-Libro",
+  "short_name": "E-Libro",
+  "description": "Perpustakaan digital: katalog, baca online public domain, dan peminjaman buku.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7F7F3",
+  "theme_color": "#34483B",
+  "lang": "id",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
