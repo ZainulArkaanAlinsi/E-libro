@@ -25,6 +25,18 @@
 
     <!-- Scripts toastify js -->
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    @if (session('error'))
+        <script>
+            Toastify({
+                text: @json(session('error')),
+                duration: 4000,
+                close: true,
+                gravity: "top",
+                position: "right",
+                style: { background: "linear-gradient(to right, #EF4444, #F59E0B)", borderRadius: "12px" },
+            }).showToast();
+        </script>
+    @endif
     @yield('js')
 
 </body>

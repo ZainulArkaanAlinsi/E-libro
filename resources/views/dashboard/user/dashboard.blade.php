@@ -78,7 +78,7 @@ Perpustakaan Digital
                     <div
                         class="overflow-hidden transition-shadow bg-white border border-gray-100 shadow-sm rounded-xl hover:shadow-md book-card">
                         <div class="aspect-[2/3] relative overflow-hidden rounded-xl shadow-lg border border-gray-200">
-                            <img src={{ asset('storage/book-images/' . $book->image) }} alt="{{ $book->title }}"
+                            <img src="{{ $book->cover_url }}" alt="{{ $book->title }}"
                             class="absolute inset-0 object-cover w-full h-full transition-transform duration-500 ease-in-out transform hover:scale-110 book-image">
 
                             <div
@@ -97,7 +97,7 @@ Perpustakaan Digital
                             <p class="mt-1 text-sm text-gray-600">{{ $book->author }}</p>
 
                             <div class="flex gap-2 mt-4">
-                                <a href={{ route('book.show', $book->slug) }}
+                                <a href="{{ route('book.show', $book->slug) }}"
                                     class="flex items-center justify-center flex-1 gap-1 py-2 text-blue-700 transition rounded-lg bg-blue-50 hover:bg-blue-100 animated-button">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
@@ -110,7 +110,7 @@ Perpustakaan Digital
                                 </a>
 
                                 @if ($book->status === 'available')
-                                <a href={{ route('dashboard.borrow', $book->slug) }}
+                                <a href="{{ route('dashboard.borrow', $book->slug) }}"
                                     class="flex items-center justify-center flex-1 gap-1 py-2 transition rounded-lg bg-amber-50 text-amber-700 hover:bg-amber-100 animated-button">
                                     <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none"
                                         viewBox="0 0 24 24" stroke="currentColor">
@@ -309,7 +309,7 @@ Perpustakaan Digital
 @if (session('success'))
 <script>
     Toastify({
-        text: "{{ session('success') }}",
+        text: @json(session('success')),
         duration: 3000,
         close: true,
         gravity: "top",
@@ -329,7 +329,7 @@ Perpustakaan Digital
 @foreach ($errors->all() as $error)
 <script>
     Toastify({
-        text: "{{ $error }}",
+        text: @json($error),
         duration: 3000,
         close: true,
         gravity: "top",

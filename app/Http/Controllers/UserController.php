@@ -29,19 +29,21 @@ class UserController extends Controller
             $user = User::create([
                 "name" => $request->name,
                 "email" => $request->email,
-                "password" => bcrypt($request->password)
-                //"password" => Hash::make($request->password),
+                "password" => $request->password, // di-hash oleh cast 'hashed' di model User
             ]);
 
             if ($user) {
                 Auth::login($user);
+                $request->session()->regenerate();
                 return redirect()->route("dashboard.index");
             } else {
                 throw new \Exception("Failed to Register");
             }
         } catch (\Exception $e) {
 
-            return redirect()->back()->with("error", $e->getMessage());
+            report($e);
+
+            return redirect()->back()->with("error", "Gagal mendaftar, coba lagi.")->withInput($request->except("password", "password_confirmation"));
         }
     }
 
@@ -52,8 +54,8 @@ class UserController extends Controller
     public function login(Request $request)
     {
         $request->validate([
-            "email" => "required|email|exists:users",
-            "password" => "required|string|min:6",
+            "email" => "required|email",
+            "password" => "required|string",
         ]);
         // dd($request->all());
 
@@ -69,11 +71,12 @@ class UserController extends Controller
             }
 
             return redirect()->back()->withErrors([
-                "Email or password is incorrect" => "The provided credentials do not match our records.",
+                "email" => "Email atau password salah.",
             ])->onlyInput("email");
         } catch (\Exception $e) {
-            // dd($e->getMessage());
-            return redirect()->back()->with("error", $e->getMessage());
+            report($e);
+
+            return redirect()->back()->with("error", "Gagal masuk, coba lagi.");
         }
     }
 

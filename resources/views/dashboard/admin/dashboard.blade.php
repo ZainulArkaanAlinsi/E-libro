@@ -11,7 +11,7 @@
         <div class="mb-8">
             <h1 class="mb-2 text-4xl font-bold animate-fade-in">Welcome to the Dashboard, ADMIN</h1>
             <div class="flex flex-wrap gap-4 mt-4">
-                <a href={{ route('book.index') }}
+                <a href="{{ route('book.index') }}"
                     class="flex items-center px-6 py-3 space-x-2 transition duration-300 rounded-lg bg-white/10 backdrop-blur-md hover:bg-white/20 hover:shadow-lg animate-fade-in-up">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
@@ -20,7 +20,7 @@
                     </svg>
                     <span>Book List</span>
                 </a>
-                <a href={{ route('dashboard.borrow-list') }}
+                <a href="{{ route('dashboard.borrow-list') }}"
                     class="flex items-center px-6 py-3 space-x-2 transition duration-300 rounded-lg bg-white/10 backdrop-blur-md hover:bg-white/20 hover:shadow-lg animate-fade-in-up">
                     <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24"
                         stroke="currentColor">
@@ -31,6 +31,33 @@
                 </a>
             </div>
         </div>
+
+        <!-- Statistik dari Python service -->
+        @if ($stats)
+        <div class="grid grid-cols-2 gap-4 mb-8 md:grid-cols-4">
+            @foreach ([
+                ['Total Buku', $stats['books']['total']],
+                ['Tersedia', $stats['books']['available']],
+                ['Sedang Dipinjam', $stats['borrows']['borrowed']],
+                ['Terlambat', $stats['borrows']['overdue']],
+            ] as [$label, $value])
+            <div class="p-5 rounded-lg shadow-lg bg-white/10 backdrop-blur-md">
+                <p class="text-sm text-white/70">{{ $label }}</p>
+                <p class="mt-1 text-3xl font-bold">{{ $value }}</p>
+            </div>
+            @endforeach
+        </div>
+        @if (!empty($stats['popular_books']))
+        <div class="p-6 mb-8 rounded-lg shadow-lg bg-white/10 backdrop-blur-md">
+            <h2 class="mb-4 text-2xl font-semibold">Buku Terpopuler</h2>
+            <ol class="space-y-2 list-decimal list-inside text-white/90">
+                @foreach ($stats['popular_books'] as $popular)
+                <li>{{ $popular['title'] }} <span class="text-white/60">({{ $popular['borrows'] }}x dipinjam)</span></li>
+                @endforeach
+            </ol>
+        </div>
+        @endif
+        @endif
 
         <!-- Table Request Borrow -->
         <div class="overflow-hidden rounded-lg shadow-lg bg-white/10 backdrop-blur-md animate-fade-in-up">
@@ -44,7 +71,6 @@
                             </th>
                             <th class="px-6 py-4 text-sm font-medium tracking-wider text-left uppercase text-white/80">
                                 User
-                                ID
                             </th>
                             <th class="px-6 py-4 text-sm font-medium tracking-wider text-left uppercase text-white/80">
                                 Book
@@ -77,21 +103,21 @@
                             </td>
                             <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{
                                 $pending->created_at->format('l, j F Y H:i') }}</td>
-                            <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $pending->return_date }}
+                            <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $pending->returned_at?->format('l, j F Y') ?? '-' }}
                             </td>
                             <td class="px-6 py-4 space-x-2 text-sm font-medium whitespace-nowrap">
 
                                 <form action="{{ route('borrow.accept') }}" method="POST" class="inline-block">
                                     @csrf
                                     @method('PATCH')
-                                    <input type="hidden" name="id" value={{ $pending->id }}>
+                                    <input type="hidden" name="id" value="{{ $pending->id }}">
                                     <button type="submit"
                                         class="px-4 py-2 text-white transition-all duration-300 bg-green-500 rounded-md hover:bg-green-600 hover:shadow-lg">Accept</button>
                                 </form>
-                                <form action={{ route('borrow.decline') }} method="POST" class="inline-block">
+                                <form action="{{ route('borrow.decline') }}" method="POST" class="inline-block">
                                     @csrf
                                     @method('PATCH')
-                                    <input type="hidden" name="id" value={{ $pending->id }}>
+                                    <input type="hidden" name="id" value="{{ $pending->id }}">
                                     <button type="submit"
                                         class="px-4 py-2 text-white transition-all duration-300 bg-red-500 rounded-md hover:bg-red-600 hover:shadow-lg">Reject</button>
                                 </form>
@@ -110,7 +136,7 @@
 @if (session('success'))
 <script>
     Toastify({
-        text: "{{ session('success') }}",
+        text: @json(session('success')),
         duration: 3000,
         close: true,
         gravity: "top",
@@ -130,7 +156,7 @@
 @foreach ($errors->all() as $error)
 <script>
     Toastify({
-        text: "{{ $error }}",
+        text: @json($error),
         duration: 3000,
         close: true,
         gravity: "top",

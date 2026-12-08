@@ -33,14 +33,17 @@
                     @else
                     @foreach ($borrows as $borrow)
                     <tr class="transition-all hover:bg-white/10 animate-fade-in">
-                        <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $loop->index + 1 }}</td>
+                        <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $borrows->firstItem() + $loop->index }}</td>
                         <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $borrow->user->name }}</td>
                         <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $borrow->book->title }}</td>
                         <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">
-                            @if ($borrow->status === 'borrowed' && $borrow->returned_at >= now())
+                            @if ($borrow->status === 'pending')
+                            <span
+                                class="px-2 py-1 text-xs font-semibold text-white bg-gray-500 rounded-md">Pending</span>
+                            @elseif ($borrow->status === 'borrowed' && $borrow->returned_at && $borrow->returned_at->isFuture())
                             <span
                                 class="px-2 py-1 text-xs font-semibold text-white bg-yellow-500 rounded-md">Borrowing</span>
-                            @elseif ($borrow->status === 'borrowed' && $borrow->returned_at->isPast())
+                            @elseif ($borrow->status === 'borrowed' && $borrow->returned_at?->isPast())
                             <span
                                 class="px-2 py-1 text-xs font-semibold text-white bg-red-500 rounded-md">Overdue</span>
                             @elseif ($borrow->status === 'returned')
@@ -53,30 +56,33 @@
                         <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{ $borrow->created_at->format('l,
                             j F Y H:i') }}</td>
                         <td class="px-6 py-4 text-sm whitespace-nowrap text-white/90">{{
-                            $borrow->returned_at->format('l, j F Y H:i') }}</td>
+                            $borrow->returned_at?->format('l, j F Y H:i') ?? '-' }}</td>
                         <td class="px-6 py-4 space-x-2 text-sm font-medium whitespace-nowrap">
-                            <a href="#"
+                            <a href="{{ route('book.show', $borrow->book->slug) }}"
                                 class="px-4 py-2 text-white transition-all duration-300 bg-blue-500 rounded-lg hover:bg-blue-600 hover:shadow-lg">Details</a>
-                            <form action="#" method="POST" class="inline-block">
+                            @if ($borrow->status === 'borrowed')
+                            <form action="{{ route('borrow.return') }}" method="POST" class="inline-block">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="id" value={{ $borrow->id }}>
+                                <input type="hidden" name="id" value="{{ $borrow->id }}">
                                 <button type="submit"
                                     class="px-4 py-2 text-white transition-all duration-300 bg-green-500 rounded-lg hover:bg-green-600 hover:shadow-lg">Return</button>
                             </form>
-                            <form action="#" method="POST" class="inline-block">
+                            <form action="{{ route('borrow.lost') }}" method="POST" class="inline-block">
                                 @csrf
                                 @method('PATCH')
-                                <input type="hidden" name="id" value={{ $borrow->id }}>
+                                <input type="hidden" name="id" value="{{ $borrow->id }}">
                                 <button type="submit"
                                     class="px-4 py-2 text-white transition-all duration-300 bg-red-500 rounded-lg hover:bg-red-600 hover:shadow-lg">Lost</button>
                             </form>
+                            @endif
                         </td>
                     </tr>
                     @endforeach
                     @endif
                 </tbody>
             </table>
+            <div class="mt-6">{{ $borrows->links() }}</div>
         </div>
     </div>
 </main>

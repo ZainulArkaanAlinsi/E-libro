@@ -14,7 +14,7 @@
     <nav class="flex gap-6 md:gap-10 items-center">
         @auth
             <span class="hidden md:inline-block mr-2 text-lg font-semibold text-white">{{ auth()->user()->name }}</span>
-            <form action={{ route('logout') }} method="POST" class="inline">
+            <form action="{{ route('logout') }}" method="POST" class="inline">
                 @csrf
                 <button type="submit"
                     class="flex items-center px-4 py-2 bg-gray-200 text-purple-800 rounded-lg hover:bg-gray-300 transition duration-300 shadow-md">
@@ -27,7 +27,7 @@
                 </button>
             </form>
         @else
-            <a href={{ route('sign-in-form') }}
+            <a href="{{ route('sign-in-form') }}"
                 class ="text-white hover:text-gray-200 transition duration-300 flex items-center rounded-lg px-3 py-2 hover:bg-white/10">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">
@@ -36,7 +36,7 @@
                 </svg>
                 <span class="hidden sm:inline">Sign In</span>
             </a>
-            <a href={{ route('sign-up-form') }}
+            <a href="{{ route('sign-up-form') }}"
                 class="text-purple-800 bg-gray-200 hover:bg-gray-300 transition duration-300 flex items-center rounded-lg px-3 py-2 shadow-md">
                 <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 mr-1" fill="none" viewBox="0 0 24 24"
                     stroke="currentColor">

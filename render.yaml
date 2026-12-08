@@ -1,0 +1,57 @@
+databases:
+  - name: elibro-db
+    plan: free
+    databaseName: elibro
+    user: elibro
+
+services:
+  # Laravel (web, auth, peminjaman) - Docker
+  - type: web
+    name: elibro-web
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /up
+    envVars:
+      - key: APP_NAME
+        value: El Libro
+      - key: APP_KEY
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: DB_CONNECTION
+        value: pgsql
+      - key: DB_URL
+        fromDatabase:
+          name: elibro-db
+          property: connectionString
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: PYTHON_SERVICE_URL
+        fromService:
+          type: web
+          name: elibro-python
+          property: hostport
+
+  # Python service (rekomendasi, statistik, pencarian, import) - FastAPI
+  - type: web
+    name: elibro-python
+    runtime: python
+    plan: free
+    rootDir: python-service
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.13"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: elibro-db
+          property: connectionString
+      - key: SERVICE_TOKEN
+        generateValue: true

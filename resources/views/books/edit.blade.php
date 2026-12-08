@@ -21,7 +21,7 @@
                 </div>
             @endif
 
-            <form action={{ route('book.update', $book->slug) }} method="POST"
+            <form action="{{ route('book.update', $book->slug) }}" method="POST"
                 class="max-w-lg p-8 mx-auto transition duration-500 ease-in-out transform bg-white rounded-lg shadow-lg hover:scale-105"
                 enctype="multipart/form-data">
                 @csrf
@@ -59,7 +59,7 @@
                 <div class="mb-6">
                     <label for="image" class="block mb-2 text-lg font-semibold text-gray-800">Image</label>
                     @if ($book->image)
-                        <img src={{ asset('storage/books-images/' . $book->image) }} alt={{ $book->title }}
+                        <img src="{{ $book->cover_url }}" alt="{{ $book->title }}"
                             class="object-contain w-32 h-32 mb-4 bg-gray-300 rounded-md">
                     @endif
                     <input type="file" name="image" id="image" accept="image/*"

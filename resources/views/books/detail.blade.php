@@ -83,7 +83,7 @@ Detail Book
                     <div class="relative group">
                         <div
                             class="relative overflow-hidden transition-all duration-500 transform shadow-2xl rounded-2xl group-hover:scale-105 animate-float">
-                            <img src={{ asset('storage/book-images/' . $book->image) }} alt={{ $book->title }}
+                            <img src="{{ $book->cover_url }}" alt="{{ $book->title }}"
                             class="object-cover w-full h-auto transition-transform duration-700 rounded-2xl group-hover:scale-110">
                             <div
                                 class="absolute inset-0 transition-opacity duration-500 opacity-0 bg-gradient-to-t from-black/60 via-transparent to-transparent group-hover:opacity-100">
@@ -152,6 +152,31 @@ Detail Book
                 </div>
             </div>
         </div>
+
+        @if (!empty($recommendations))
+        <div class="p-8 border-t border-gray-100">
+            <h2 class="mb-6 text-2xl font-bold text-gray-800">Rekomendasi Buku Serupa</h2>
+            <div class="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-6">
+                @foreach ($recommendations as $rec)
+                <a href="{{ route('book.show', $rec['slug']) }}" class="group">
+                    <div class="overflow-hidden bg-gray-100 shadow rounded-xl aspect-[2/3]">
+                        @if (!empty($rec['image']) && str_starts_with($rec['image'], 'http'))
+                        <img src="{{ $rec['image'] }}" alt="{{ $rec['title'] }}" loading="lazy"
+                            class="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105">
+                        @elseif (!empty($rec['image']))
+                        <img src="{{ asset('storage/book-images/' . $rec['image']) }}" alt="{{ $rec['title'] }}" loading="lazy"
+                            class="object-cover w-full h-full transition-transform duration-500 group-hover:scale-105">
+                        @else
+                        <div class="flex items-center justify-center w-full h-full text-sm text-purple-800 bg-[#F6BCBA]">No Cover</div>
+                        @endif
+                    </div>
+                    <p class="mt-2 text-sm font-semibold text-gray-800 line-clamp-2">{{ $rec['title'] }}</p>
+                    <p class="text-xs text-gray-500 line-clamp-1">{{ $rec['author'] }}</p>
+                </a>
+                @endforeach
+            </div>
+        </div>
+        @endif
     </div>
 </section>
 @endsection

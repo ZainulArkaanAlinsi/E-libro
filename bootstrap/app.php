@@ -15,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => AdminMiddleware::class,
         ]);
+        // Render/hosting meneruskan HTTPS lewat proxy.
+        $middleware->trustProxies(at: '*');
+        $middleware->redirectGuestsTo(fn () => route('sign-in-form'));
+        $middleware->redirectUsersTo(fn () => route('dashboard.index'));
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //

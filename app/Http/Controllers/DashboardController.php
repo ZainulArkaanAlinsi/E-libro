@@ -4,46 +4,46 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Borrow;
+use App\Services\PythonService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\Auth;
-
-
-
-
 
 class DashboardController extends Controller
 {
-    public function index()
+    public function index(Request $request, PythonService $python)
     {
-        if (Auth::user()->role == 'admin') {
-            $pendingBorrow = Borrow::where('status', 'pending')->get();
-            return view('dashboard.admin.dashboard', compact('pendingBorrow'));
+        if ($request->user()->role === 'admin') {
+            $pendingBorrow = Borrow::with(['user', 'book'])
+                ->where('status', Borrow::STATUS_PENDING)
+                ->latest()
+                ->get();
+
+            $stats = $python->stats();
+
+            return view('dashboard.admin.dashboard', compact('pendingBorrow', 'stats'));
         }
 
-
-
         $books = Book::latest()->paginate(10);
+
         return view('dashboard.user.dashboard', compact('books'));
     }
-
 
     public function borrow(Request $request)
     {
         $book = Book::where('slug', $request->slug)->first();
-        if (!$book) {
-            return redirect()->route('dashboard.index')->with("error", "Book not found");
+        if (! $book) {
+            return redirect()->route('dashboard.index')->with('error', 'Book not found');
         }
+
         return view('dashboard.user.borrow', compact('book'));
     }
 
-    public function borrowList(Request $request)
+    public function borrowList()
     {
-        $borrows = Borrow::latest()->whereNotIn('status', ['rejected', 'returned'])->paginate(10);
-        foreach ($borrows as $borrow) {
-            $borrow->returned_at = Carbon::parse($borrow->returned_at);
-            $borrow->created_at = Carbon::parse($borrow->created_at);
-        }
+        $borrows = Borrow::with(['user', 'book'])
+            ->whereNotIn('status', [Borrow::STATUS_REJECTED, Borrow::STATUS_RETURNED])
+            ->latest()
+            ->paginate(10);
+
         return view('dashboard.admin.borrow-list', compact('borrows'));
     }
 }

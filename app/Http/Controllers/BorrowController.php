@@ -2,84 +2,108 @@
 
 namespace App\Http\Controllers;
 
-
-use Illuminate\Http\Request;
 use App\Models\Book;
-use Illuminate\Support\Facades\Auth;
 use App\Models\Borrow;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class BorrowController extends Controller
 {
-    public function request(Request $request)
+    private const BORROW_DAYS = 7;
+
+    // User mengajukan peminjaman; buku langsung di-reserve (unavailable) sampai admin memutuskan.
+    public function request(Request $request, int $id): RedirectResponse
     {
-        $book = Book::find($request->id);
-        if (!$book) {
-            return redirect()->back()->with("error", "Book not found");
-        }
+        $user = $request->user();
 
+        $error = DB::transaction(function () use ($id, $user) {
+            $book = Book::whereKey($id)->lockForUpdate()->first();
 
-
-        try {
-            if ($book->status == 'Unavailable') {
-                throw new \Exception("Book is unavailable");
+            if (! $book) {
+                return 'Book not found';
             }
-            $returnedAt = now()->addDays(7);
-            $user = Auth::user();
-            $borrow = $user->borrows()->create([
+            if (! $book->isAvailable()) {
+                return 'Book is unavailable';
+            }
+
+            $user->borrows()->create([
                 'book_id' => $book->id,
-                'returned_at' => $returnedAt,
+                'status' => Borrow::STATUS_PENDING,
+                'returned_at' => now()->addDays(self::BORROW_DAYS),
             ]);
+            $book->update(['status' => Book::STATUS_UNAVAILABLE]);
 
-            if ($borrow) {
-                $borrow->book()->update(['status' => 'Unavailable']);
-                return redirect()->route('dashboard.index')->with("success", "Book borrowed successfully");
-            } else {
-                throw new \Exception("Failed to borrow book");
+            return null;
+        });
+
+        if ($error) {
+            return redirect()->back()->with('error', $error);
+        }
+
+        return redirect()->route('dashboard.index')->with('success', 'Borrow request sent, waiting for admin approval');
+    }
+
+    public function accept(Request $request): RedirectResponse
+    {
+        return $this->transition($request, Borrow::STATUS_PENDING, function (Borrow $borrow) {
+            $borrow->update([
+                'status' => Borrow::STATUS_BORROWED,
+                'returned_at' => now()->addDays(self::BORROW_DAYS),
+            ]);
+            $borrow->book->update(['status' => Book::STATUS_UNAVAILABLE]);
+            $borrow->book->increment('borrow_count');
+        }, 'Borrow request accepted');
+    }
+
+    public function decline(Request $request): RedirectResponse
+    {
+        return $this->transition($request, Borrow::STATUS_PENDING, function (Borrow $borrow) {
+            $borrow->update(['status' => Borrow::STATUS_REJECTED]);
+            $borrow->book->update(['status' => Book::STATUS_AVAILABLE]);
+        }, 'Borrow request rejected');
+    }
+
+    public function markReturned(Request $request): RedirectResponse
+    {
+        return $this->transition($request, Borrow::STATUS_BORROWED, function (Borrow $borrow) {
+            $borrow->update(['status' => Borrow::STATUS_RETURNED]);
+            $borrow->book->update(['status' => Book::STATUS_AVAILABLE]);
+        }, 'Book marked as returned');
+    }
+
+    public function markLost(Request $request): RedirectResponse
+    {
+        // Buku hilang tetap unavailable.
+        return $this->transition($request, Borrow::STATUS_BORROWED, function (Borrow $borrow) {
+            $borrow->update(['status' => Borrow::STATUS_LOST]);
+        }, 'Book marked as lost');
+    }
+
+    /**
+     * Ubah status peminjaman hanya bila status sekarang sesuai $from.
+     */
+    private function transition(Request $request, string $from, callable $apply, string $message): RedirectResponse
+    {
+        $request->validate([
+            'id' => 'required|integer|exists:borrows,id',
+        ]);
+
+        $ok = DB::transaction(function () use ($request, $from, $apply) {
+            $borrow = Borrow::with('book')->lockForUpdate()->find($request->integer('id'));
+
+            if ($borrow->status !== $from) {
+                return false;
             }
-        } catch (\Exception $e) {
-            return redirect()->back()->with("error", $e->getMessage());
+            $apply($borrow);
+
+            return true;
+        });
+
+        if (! $ok) {
+            return redirect()->back()->with('error', 'Borrow status has already changed');
         }
-    }
-    public function accept(Request $request)
-    {
-        $request->validate([
-            'id' => "required|exists:borrows",
-        ]);
 
-        try {
-            $borrow = Borrow::find($request->id);
-            $borrow->book()->update([
-                "status" => "Unavailable", "borrow_count" => $borrow->book->borrow_count + 1
-            ]);
-            $borrow->update([
-                'status' => 'borrowed',
-            ]);
-            return redirect()->route('dashboard.index')->with("success", "Book accepted successfully");
-        } catch (\Exception $e) {
-            // dd($e->getMessage());
-            return redirect()->back()->with("error", $e->getMessage());
-        }
-    }
-
-
-    public function decline(Request $request)
-    {
-        $request->validate([
-            'id' => "required|exists:borrows",
-        ]);
-
-        try {
-            $borrow = Borrow::find($request->id);
-            $borrow->update([
-                'status' => 'rejected',
-            ]);
-
-            $borrow->book()->update([
-                'status' => 'Available',
-            ]);
-            return redirect()->route('dashboard.index')->with("success", "Book accepted successfully");
-        } catch (\Exception $e) {
-            return redirect()->back()->with("error", $e->getMessage());
-        }
+        return redirect()->back()->with('success', $message);
     }
 }

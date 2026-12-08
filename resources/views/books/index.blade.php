@@ -9,7 +9,7 @@ Books Management
     <div class="container px-4 mx-auto sm:px-6 lg:px-8 max-w-7xl">
         <!-- Back to Dashboard Button -->
         <div class="mb-8">
-            <a href={{ route('dashboard.index') }}
+            <a href="{{ route('dashboard.index') }}"
                class="flex items-center px-4 py-2 text-white transition-all duration-300 transform bg-[#1D4052] group hover:bg-[#72A3BF] hover:translate-x-2">
             <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-2 transition-transform duration-300 group-hover:-translate-x-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
@@ -58,7 +58,7 @@ Books Management
 
         <!-- Add New Book Button with improved animation and design -->
         <div class="flex justify-center mb-10">
-            <a href={{ route('book.create') }}
+            <a href="{{ route('book.create') }}"
                 class="flex items-center px-8 py-4 space-x-3 text-white transition-all duration-500 shadow-lg group bg-[#00171F] hover:bg-[#ADEBFF] rounded-xl hover:scale-105 hover:shadow-xl">
                 <svg xmlns="http://www.w3.org/2000/svg"
                     class="w-6 h-6 transition-transform duration-500 group-hover:rotate-180" viewBox="0 0 20 20"
@@ -90,7 +90,7 @@ Books Management
                 <div class="relative">
                     <!-- Book Cover Image with improved overlay -->
                     <div class="overflow-hidden aspect-[3/4]">
-                        <img src={{ asset('storage/book-images/' . $book->image) }} alt="{{ $book->title }}"
+                        <img src="{{ $book->cover_url }}" alt="{{ $book->title }}"
                         class="object-cover w-full h-full transition-transform duration-700 transform group-hover:scale-110">
                     </div>
 
@@ -108,7 +108,7 @@ Books Management
                                 </svg>
                                 View
                             </a>
-                            <a href={{ route('book.edit', $book->slug) }}
+                            <a href="{{ route('book.edit', $book->slug) }}"
                                 class="flex items-center justify-center flex-1 px-4 py-2 text-white transition-colors duration-300 rounded-lg bg-amber-600 hover:bg-amber-700">
                                 <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 mr-1" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor">
@@ -118,7 +118,7 @@ Books Management
                                 Edit
                             </a>
                         </div>
-                        <form action={{ route('book.delete', $book->slug) }} method="POST" class="w-full">
+                        <form action="{{ route('book.delete', $book->slug) }}" method="POST" class="w-full">
                             @csrf
                             @method('DELETE')
                             <button type="submit"
@@ -226,7 +226,7 @@ Books Management
 @if (session('success'))
 <script>
     Toastify({
-        text: "{{ session('success') }}",
+        text: @json(session('success')),
         duration: 3000,
         close: true,
         gravity: "top",

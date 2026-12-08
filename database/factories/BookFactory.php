@@ -19,12 +19,12 @@ class BookFactory extends Factory
     public function definition(): array
     {
         return [
-            "title" => fake()->name(),
-            "slug" => fake()->slug(),
+            "title" => $title = rtrim(fake()->unique()->sentence(3), '.'),
+            "slug" => \Illuminate\Support\Str::slug($title).'-'.fake()->unique()->numberBetween(1, 99999),
             "description" => fake()->text(),
-            "page_count" => fake()->randomNumber(),
+            "page_count" => fake()->numberBetween(50, 900),
             "author" => fake()->name(),
-            "published_year" => fake()->year(),
+            "published_year" => fake()->numberBetween(1950, (int) date('Y')),
         ];
     }
 }

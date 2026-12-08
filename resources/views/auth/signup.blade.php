@@ -13,7 +13,7 @@
                 <span class="block h-1 w-20 bg-gradient-to-r from-teal-400 to-green-400 mx-auto mt-2"></span>
             </h1>
 
-            <form action={{ route('register') }} method="POST"
+            <form action="{{ route('register') }}" method="POST"
                 class="flex flex-col gap-6 max-w-full bg-white p-10 rounded-xl shadow-2xl mx-auto transition-transform duration-500 ease-in-out transform hover:shadow-xl border border-gray-100">
                 @csrf
                 <div class="relative group">
@@ -86,7 +86,7 @@
                 </button>
 
                 <p class="text-center text-gray-500 text-sm mt-2">
-                    Already have an account? <a href={{ route('login') }}
+                    Already have an account? <a href="{{ route('sign-in-form') }}"
                         class="text-teal-500 hover:text-teal-700 font-medium">Sign in</a>
                 </p>
             </form>
@@ -101,7 +101,7 @@
         @foreach ($errors->all() as $error)
             <script>
                 Toastify({
-                    text: "{{ $error }}",
+                    text: @json($error),
                     duration: 3000,
                     close: true,
                     gravity: "top",

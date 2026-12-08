@@ -1,0 +1,15 @@
+.git
+.env
+node_modules
+vendor
+public/build
+public/storage
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+database/*.sqlite
+graphify-out
+python-service
+.claude
+tests

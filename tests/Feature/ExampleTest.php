@@ -1,7 +1,16 @@
 <?php
 
-it('returns a successful response', function () {
-    $response = $this->get('/');
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 
-    $response->assertStatus(200);
+uses(RefreshDatabase::class);
+
+it('redirects guests from dashboard to sign-in', function () {
+    $this->get('/')->assertRedirect(route('sign-in-form'));
+});
+
+it('shows the user dashboard for logged in users', function () {
+    $this->actingAs(User::factory()->create())
+        ->get('/')
+        ->assertOk();
 });

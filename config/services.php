@@ -14,6 +14,11 @@ return [
     |
     */
 
+    'python' => [
+        'url' => env('PYTHON_SERVICE_URL'),
+        'timeout' => env('PYTHON_SERVICE_TIMEOUT', 3),
+    ],
+
     'postmark' => [
         'token' => env('POSTMARK_TOKEN'),
     ],

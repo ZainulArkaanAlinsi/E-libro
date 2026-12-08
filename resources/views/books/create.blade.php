@@ -22,7 +22,7 @@
             @endif
 
 
-            <form action={{ route('book.store') }} method="POST"
+            <form action="{{ route('book.store') }}" method="POST"
                 class="bg-white shadow-lg rounded-lg p-8 max-w-lg mx-auto
             transition duration-500 ease-in-out transform hover:scale-105"
                 enctype="multipart/form-data">

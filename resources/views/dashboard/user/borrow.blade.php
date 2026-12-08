@@ -117,7 +117,7 @@ Borrow Book | {{ $book->title }}
                         <!-- Book cover with shadow effects -->
                         <div
                             class="relative overflow-hidden transition-all duration-500 transform shadow-2xl rounded-2xl group-hover:scale-105 animate-float">
-                            <img src={{ asset('storage/book-images/' . $book->image) }} alt="{{ $book->title }}"
+                            <img src="{{ $book->cover_url }}" alt="{{ $book->title }}"
                             class="object-cover w-full h-auto transition-transform duration-700 rounded-2xl group-hover:scale-110">
 
                             <!-- Overlay gradient on hover -->
@@ -208,7 +208,7 @@ Borrow Book | {{ $book->title }}
                             <span>Borrow Count:</span>
                             <span class="text-lg font-bold">{{ $book->borrow_count }}</span>
                         </button>
-                        <form action={{ route('borrow.request', $book->id ) }} method="POST" @class(['p-4
+                        <form action="{{ route('borrow.request', $book->id ) }}" method="POST" @class(['p-4
                             transition-all duration-300 border border-gray-200 shadow-inner bg-gray-50 rounded-xl
                             hover:shadow-md hover:border-blue-200', 'font-bold' => true])>
                             @csrf
