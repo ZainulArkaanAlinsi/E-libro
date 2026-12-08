@@ -16,10 +16,13 @@
             ['Bisa dibaca online', $counts['readable'], 'book-open', route('catalog', ['online' => 1])],
             ['Kategori', $counts['categories'], 'tag', route('admin.categories')],
             ['Permintaan baru', $counts['pending'], 'clock', route('dashboard.borrow-list', ['status' => 'pending'])],
-        ] as [$label, $value, $icon, $href])
+            ['Reservasi aktif', $counts['reservations'], 'clock', route('admin.reservations')],
+            ['Denda belum lunas', $counts['fines'], 'alert', route('admin.fines'), true],
+        ] as $card)
+            @php [$label, $value, $icon, $href] = $card; $isMoney = $card[4] ?? false; @endphp
             <a href="{{ $href }}" class="card group p-4 transition-colors hover:border-forest/30">
                 <div class="flex items-center justify-between text-ink-2"><span class="text-sm">{{ $label }}</span><x-icon :name="$icon" class="h-4 w-4 group-hover:text-forest" /></div>
-                <p @class(['mt-2 font-serif text-3xl font-semibold tabular-nums', 'text-red-700' => $label === 'Terlambat' && $value > 0])>{{ number_format($value) }}</p>
+                <p @class(['mt-2 font-serif font-semibold tabular-nums', 'text-3xl' => ! $isMoney, 'text-2xl' => $isMoney, 'text-red-700' => ($label === 'Terlambat' || $isMoney) && $value > 0])>{{ $isMoney ? \App\Support\Money::rupiah($value) : number_format($value) }}</p>
             </a>
         @endforeach
     </div>

@@ -5,7 +5,7 @@
 @section('content')
     <nav class="flex gap-1 overflow-x-auto border-b border-line text-sm" aria-label="Filter status">
         @foreach ([null => 'Aktif', 'pending' => 'Menunggu', 'borrowed' => 'Dipinjam', 'returned' => 'Dikembalikan', 'lost' => 'Hilang', 'rejected' => 'Ditolak'] as $key => $label)
-            <a href="{{ route('dashboard.borrow-list', array_filter(['status' => $key])) }}" @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-3', 'border-forest font-medium' => $status === $key, 'border-transparent text-ink-2 hover:text-ink' => $status !== $key])>{{ $label }}</a>
+            <a href="{{ route('dashboard.borrow-list', array_filter(['status' => $key])) }}" @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-3', 'border-forest font-medium' => (string) $status === (string) $key, 'border-transparent text-ink-2 hover:text-ink' => (string) $status !== (string) $key])>{{ $label }}</a>
         @endforeach
     </nav>
 
@@ -23,14 +23,17 @@
                         <tr>
                             <td class="px-4 py-3"><a href="{{ route('book.show', $borrow->book->slug) }}" class="font-medium hover:underline line-clamp-1">{{ $borrow->book->title }}</a></td>
                             <td class="px-4 py-3"><span class="block">{{ $borrow->user->name }}</span><span class="text-xs text-ink-2">{{ $borrow->user->email }}</span></td>
-                            <td @class(['px-4 py-3 tabular-nums', 'font-medium text-red-700' => $late])>{{ $borrow->returned_at?->translatedFormat('d M Y') ?? '—' }}{{ $late ? ' · terlambat' : '' }}</td>
+                            <td @class(['px-4 py-3 tabular-nums', 'font-medium text-red-700' => $late])>{{ $borrow->returned_at?->translatedFormat('d M Y') ?? '—' }}{{ $late ? ' · terlambat' : '' }}
+                                @if ($late && $borrow->accruingFine() > 0)<span class="block text-xs">denda berjalan <x-rupiah :amount="$borrow->accruingFine()" /></span>@endif
+                                @if ($borrow->fine_amount > 0)<span @class(['block text-xs', 'text-red-700' => $borrow->hasUnsettledFine(), 'text-ink-2' => ! $borrow->hasUnsettledFine()])>denda <x-rupiah :amount="$borrow->fine_amount" />{{ $borrow->hasUnsettledFine() ? ' · belum lunas' : '' }}</span>@endif
+                            </td>
                             <td class="px-4 py-3"><x-borrow-status :status="$borrow->status" /></td>
                             <td class="px-4 py-3">
                                 <div class="flex justify-end gap-2">
                                     @php
                                         $actions = match ($borrow->status) {
                                             'pending' => [['borrow.decline', 'Tolak', 'btn-secondary', null], ['borrow.accept', 'Setujui', 'btn-primary', null]],
-                                            'borrowed' => [['borrow.lost', 'Hilang', 'btn-secondary', 'Tandai buku ini hilang?'], ['borrow.return', 'Dikembalikan', 'btn-primary', null]],
+                                            'borrowed' => [['borrow.lost', 'Hilang', 'btn-secondary', 'Tandai buku ini hilang? Anggota dikenai biaya ganti '.\App\Support\Money::rupiah(config('library.lost_book_fee')).' ditambah denda terlambat.'], ['borrow.return', 'Dikembalikan', 'btn-primary', null]],
                                             default => [],
                                         };
                                     @endphp

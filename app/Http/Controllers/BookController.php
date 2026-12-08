@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Category;
+use App\Models\Reservation;
+use App\Services\Circulation;
 use App\Services\PythonService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,9 +50,12 @@ class BookController extends Controller
         }
     }
 
-    public function show(Request $request, PythonService $python)
+    public function show(Request $request, PythonService $python, Circulation $circulation)
     {
         $book = Book::published()->with('category')->where('slug', $request->slug)->firstOrFail();
+        if ($circulation->expireHolds($book->id) > 0) {
+            $book->refresh();
+        }
 
         $recommendations = collect($python->recommendations($book->id));
         if ($recommendations->isNotEmpty()) {
@@ -68,8 +73,10 @@ class BookController extends Controller
         $myBorrow = $user ? $user->borrows()->where('book_id', $book->id)
             ->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->latest()->first() : null;
         $isFavorite = $user ? $user->favorites()->whereKey($book->id)->exists() : false;
+        $myReservation = $user ? $user->reservations()->where('book_id', $book->id)->active()->first() : null;
+        $queueLength = Reservation::where('book_id', $book->id)->where('status', Reservation::STATUS_WAITING)->count();
 
-        return view('public.book', compact('book', 'recommendations', 'myBorrow', 'isFavorite'));
+        return view('public.book', compact('book', 'recommendations', 'myBorrow', 'isFavorite', 'myReservation', 'queueLength'));
     }
 
     public function edit(Request $request)
@@ -116,11 +123,13 @@ class BookController extends Controller
             return redirect()->back()->with('error', 'Book not found');
         }
 
+        // Peminjaman aktif atau denda yang belum selesai ikut terhapus bila buku dihapus.
         $hasActiveBorrow = $book->borrows()
-            ->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])
+            ->where(fn ($q) => $q->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])
+                ->orWhere(fn ($q) => $q->where('fine_amount', '>', 0)->whereNull('fine_settled_at')))
             ->exists();
         if ($hasActiveBorrow) {
-            return redirect()->back()->with('error', 'Book is still being borrowed or requested');
+            return redirect()->back()->with('error', 'Book is still being borrowed or requested, or has an unsettled fine');
         }
 
         DB::transaction(function () use ($book) {

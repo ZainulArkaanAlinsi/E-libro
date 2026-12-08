@@ -4,12 +4,14 @@ namespace App\Http\Controllers;
 
 use App\Models\Book;
 use App\Models\Category;
+use App\Services\Circulation;
 use Illuminate\Http\Response;
 
 class PublicController extends Controller
 {
-    public function home()
+    public function home(Circulation $circulation)
     {
+        $circulation->expireHolds();
         $readable = Book::published()->readableOnline()->with('category')->latest()->take(6)->get();
         $newest = Book::published()->with('category')->latest()->take(10)->get();
         // Hanya buku yang benar-benar pernah dipinjam; kosong = section disembunyikan.

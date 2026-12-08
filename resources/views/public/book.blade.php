@@ -51,12 +51,23 @@
                                 <x-icon name="clock" class="h-4 w-4" />
                                 {{ $myBorrow->status === 'pending' ? 'Permintaan pinjam menunggu persetujuan' : 'Sedang kamu pinjam · kembali '.$myBorrow->returned_at?->translatedFormat('d M Y') }}
                             </span>
+                        @elseif ($myReservation?->isHeld())
+                            <form action="{{ route('borrow.request', $book->id) }}" method="POST">@csrf
+                                <button class="btn-primary h-12 px-6"><x-icon name="check" class="h-4 w-4" />Ambil reservasi · ajukan pinjam</button>
+                            </form>
+                        @elseif ($myReservation)
+                            <span class="btn-secondary h-12 cursor-default"><x-icon name="clock" class="h-4 w-4" />Kamu antrean ke-{{ $myReservation->queuePosition() }}</span>
+                            <form action="{{ route('reservation.destroy', $myReservation) }}" method="POST">@csrf @method('DELETE')
+                                <button class="btn-ghost h-12" data-confirm="Batalkan reservasi buku ini?">Batalkan reservasi</button>
+                            </form>
                         @elseif ($book->isAvailable())
                             <form action="{{ route('borrow.request', $book->id) }}" method="POST">@csrf
                                 <button class="{{ $book->isReadableOnline() ? 'btn-secondary' : 'btn-primary' }} h-12 px-6"><x-icon name="clipboard" class="h-4 w-4" />Pinjam buku fisik</button>
                             </form>
                         @else
-                            <span class="btn-secondary h-12 cursor-default text-ink-2">Sedang dipinjam anggota lain</span>
+                            <form action="{{ route('reservation.store', $book) }}" method="POST">@csrf
+                                <button class="{{ $book->isReadableOnline() ? 'btn-secondary' : 'btn-primary' }} h-12 px-6"><x-icon name="clock" class="h-4 w-4" />Pesan buku ini</button>
+                            </form>
                         @endif
 
                         @unless (auth()->user()->isAdmin())
@@ -67,19 +78,19 @@
                             </form>
                         @endunless
                     @else
-                        @if ($book->isAvailable())
-                            <a href="{{ route('sign-in-form') }}" class="btn-secondary h-12">Masuk untuk meminjam</a>
-                        @endif
+                        <a href="{{ route('sign-in-form') }}" class="btn-secondary h-12">{{ $book->isAvailable() ? 'Masuk untuk meminjam' : 'Masuk untuk memesan' }}</a>
                     @endauth
                 </div>
 
                 <p class="mt-3 text-sm text-ink-2">
-                    @if ($book->isReadableOnline())
+                    @if ($myReservation?->isHeld())
+                        Buku ini disimpan untukmu sampai {{ $myReservation->expires_at->translatedFormat('d M Y, H:i') }}. Lewat dari itu, giliran pemesan berikutnya.
+                    @elseif ($book->isReadableOnline())
                         Karya public domain — dibaca langsung lewat Internet Archive, tanpa akun.
                     @elseif ($book->isAvailable())
-                        Tersedia untuk peminjaman fisik selama 7 hari.
+                        Tersedia untuk peminjaman fisik selama {{ config('library.loan_days') }} hari. Terlambat dikenai denda {{ \App\Support\Money::rupiah(config('library.fine_per_day')) }} per hari.
                     @else
-                        Buku fisik sedang dipinjam. Tidak tersedia salinan digital.
+                        Buku fisik sedang dipinjam{{ $queueLength ? ' · '.$queueLength.' orang dalam antrean' : '' }}. Pesan untuk masuk antrean; buku disimpan {{ config('library.hold_days') }} hari begitu tiba giliranmu.
                     @endif
                 </p>
 

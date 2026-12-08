@@ -63,6 +63,36 @@ class User extends Authenticatable
         return $this->hasMany(ReadingSession::class);
     }
 
+    public function reservations()
+    {
+        return $this->hasMany(Reservation::class);
+    }
+
+    public function finePayments()
+    {
+        return $this->hasMany(FinePayment::class);
+    }
+
+    public function unsettledFineTotal(): int
+    {
+        return (int) $this->borrows()->unsettledFines()->sum('fine_amount');
+    }
+
+    /**
+     * Alasan anggota belum boleh meminjam atau memesan, atau null bila boleh.
+     */
+    public function circulationBlockReason(): ?string
+    {
+        if ($this->borrows()->unsettledFines()->exists()) {
+            return 'Lunasi denda terlebih dahulu sebelum meminjam atau memesan buku.';
+        }
+        if ($this->borrows()->overdue()->exists()) {
+            return 'Kembalikan buku yang terlambat terlebih dahulu.';
+        }
+
+        return null;
+    }
+
     public function isAdmin(): bool
     {
         return $this->role === 'admin';

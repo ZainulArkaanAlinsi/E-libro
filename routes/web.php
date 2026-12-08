@@ -1,14 +1,18 @@
 <?php
 
 use App\Http\Controllers\Admin\CategoryController;
+use App\Http\Controllers\Admin\FineController;
 use App\Http\Controllers\Admin\MemberController as AdminMemberController;
+use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FinePaymentController;
 use App\Http\Controllers\MemberController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReaderController;
+use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -38,6 +42,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/my/borrows', [MemberController::class, 'borrows'])->name('member.borrows');
     Route::get('/my/favorites', [MemberController::class, 'favorites'])->name('member.favorites');
     Route::post('/favorites/{book}', [MemberController::class, 'toggleFavorite'])->name('favorite.toggle');
+    Route::post('/reservations/{book}', [ReservationController::class, 'store'])->name('reservation.store');
+    Route::delete('/reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservation.destroy');
+    Route::post('/my/fines/pay', [FinePaymentController::class, 'store'])->middleware('throttle:20,1')->name('fine-payment.store');
+    Route::get('/my/payments/{payment}', [FinePaymentController::class, 'show'])->name('fine-payment.show');
+    Route::post('/my/payments/{payment}/pay', [FinePaymentController::class, 'pay'])->middleware('throttle:20,1')->name('fine-payment.pay');
+    Route::post('/my/payments/{payment}/cancel', [FinePaymentController::class, 'cancel'])->name('fine-payment.cancel');
 
     Route::name('borrow.')->prefix('/borrows')->group(function () {
         Route::post('/request/{id}', [BorrowController::class, 'request'])->name('request');
@@ -69,6 +79,9 @@ Route::middleware(['auth', 'admin'])->prefix('/admin')->group(function () {
     Route::post('/categories', [CategoryController::class, 'store'])->name('admin.categories.store');
     Route::delete('/categories/{category}', [CategoryController::class, 'destroy'])->name('admin.categories.destroy');
     Route::get('/members', [AdminMemberController::class, 'index'])->name('admin.members');
+    Route::get('/reservations', [AdminReservationController::class, 'index'])->name('admin.reservations');
+    Route::get('/fines', [FineController::class, 'index'])->name('admin.fines');
+    Route::patch('/fines/{borrow}', [FineController::class, 'settle'])->name('admin.fines.settle');
 });
 Route::redirect('/borrow-list', '/admin/borrows', 301);
 
