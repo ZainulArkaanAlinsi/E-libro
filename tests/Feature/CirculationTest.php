@@ -330,3 +330,34 @@ it('updates a pending bill when the librarian waives a fine meanwhile', function
     expect($payment->fresh()->amount)->toBe(5000)
         ->and($a->fresh()->fine_settlement)->toBe('waived');
 });
+
+it('shows times in library time while storing them in UTC', function () {
+    config(['library.timezone' => 'Asia/Jakarta']);
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 22:37:00', 'UTC'));
+
+    $member = User::factory()->create();
+    borrowedBook($member, ['status' => 'returned', 'fine_amount' => 2000]);
+    $this->actingAs($member)->post(route('fine-payment.store'), ['method' => 'va']);
+    $payment = FinePayment::sole();
+    $this->actingAs($member)->post(route('fine-payment.pay', $payment));
+
+    expect($payment->fresh()->reference)->toStartWith('DND-261209-')
+        ->and($payment->fresh()->paid_at->getTimezone()->getName())->toBe('UTC');
+    $this->actingAs($member)->get(route('fine-payment.show', $payment))
+        ->assertSee('09 Des 2026, 05:37 WIB');
+});
+
+it('labels a loan late only from the day after the due date in library time', function () {
+    config(['library.timezone' => 'Asia/Jakarta']);
+    $member = User::factory()->create();
+    // Tenggat 10:00 UTC = 17:00 WIB; pukul 16:00 UTC (23:00 WIB) masih hari tenggat.
+    [, $loan] = borrowedBook($member, ['returned_at' => \Illuminate\Support\Carbon::parse('2026-12-08 10:00:00', 'UTC')]);
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 16:00:00', 'UTC'));
+    expect($loan->fresh()->isOverdue())->toBeFalse();
+    $this->actingAs($member)->get(route('member.borrows'))->assertDontSee('Terlambat');
+
+    $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-08 17:30:00', 'UTC'));
+    expect($loan->fresh()->isOverdue())->toBeTrue();
+    $this->actingAs($member)->get(route('member.borrows'))->assertSee('Terlambat');
+});

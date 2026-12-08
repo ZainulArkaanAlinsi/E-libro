@@ -41,9 +41,9 @@
                                 <a href="{{ route('book.show', $reservation->book->slug) }}" class="font-serif font-semibold hover:underline line-clamp-1">{{ $reservation->book->title }}</a>
                                 <p class="text-sm text-ink-2">
                                     @if ($reservation->isHeld())
-                                        <span class="font-medium text-forest">Siap diambil · ajukan pinjam sebelum {{ $reservation->expires_at->translatedFormat('d M Y, H:i') }}</span>
+                                        <span class="font-medium text-forest">Siap diambil · ajukan pinjam sebelum {{ $reservation->expires_at->libraryTime()->translatedFormat('d M Y, H:i T') }}</span>
                                     @else
-                                        Antrean ke-{{ $reservation->queuePosition() }} · dipesan {{ $reservation->created_at->translatedFormat('d M Y') }}
+                                        Antrean ke-{{ $reservation->queuePosition() }} · dipesan {{ $reservation->created_at->libraryTime()->translatedFormat('d M Y') }}
                                     @endif
                                 </p>
                             </div>
@@ -70,7 +70,7 @@
                     @foreach ($payments as $payment)
                         <li class="flex flex-wrap items-center gap-3 p-4">
                             <a href="{{ route('fine-payment.show', $payment) }}" class="font-mono font-medium hover:underline">{{ $payment->reference }}</a>
-                            <span class="text-ink-2">{{ $payment->methodLabel() }} · {{ $payment->created_at->translatedFormat('d M Y') }}</span>
+                            <span class="text-ink-2">{{ $payment->methodLabel() }} · {{ $payment->created_at->libraryTime()->translatedFormat('d M Y') }}</span>
                             <span class="ml-auto font-medium"><x-rupiah :amount="$payment->amount" /></span>
                             @if ($payment->isPending())
                                 <span class="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">Menunggu pembayaran</span>
@@ -98,15 +98,15 @@
                                     <p class="text-sm text-ink-2">
                                         @switch($borrow->status)
                                             @case('borrowed')
-                                                @if ($borrow->returned_at?->isPast())
-                                                    <span class="font-medium text-red-700">Terlambat · tenggat {{ $borrow->returned_at->translatedFormat('d M Y') }}@if ($borrow->accruingFine() > 0) · denda berjalan <x-rupiah :amount="$borrow->accruingFine()" />@endif</span>
+                                                @if ($borrow->isOverdue())
+                                                    <span class="font-medium text-red-700">Terlambat · tenggat {{ $borrow->returned_at->libraryTime()->translatedFormat('d M Y') }}@if ($borrow->accruingFine() > 0) · denda berjalan <x-rupiah :amount="$borrow->accruingFine()" />@endif</span>
                                                 @else
-                                                    Tenggat {{ $borrow->returned_at?->translatedFormat('d M Y') }}
+                                                    Tenggat {{ $borrow->returned_at?->libraryTime()->translatedFormat('d M Y') }}
                                                 @endif
                                                 @break
-                                            @case('pending') Diajukan {{ $borrow->created_at->translatedFormat('d M Y') }} @break
-                                            @case('returned') Dikembalikan {{ ($borrow->closed_at ?? $borrow->updated_at)->translatedFormat('d M Y') }} @break
-                                            @default Diperbarui {{ $borrow->updated_at->translatedFormat('d M Y') }}
+                                            @case('pending') Diajukan {{ $borrow->created_at->libraryTime()->translatedFormat('d M Y') }} @break
+                                            @case('returned') Dikembalikan {{ ($borrow->closed_at ?? $borrow->updated_at)->libraryTime()->translatedFormat('d M Y') }} @break
+                                            @default Diperbarui {{ $borrow->updated_at->libraryTime()->translatedFormat('d M Y') }}
                                         @endswitch
                                         @if ($borrow->fine_amount > 0)
                                             · Denda <x-rupiah :amount="$borrow->fine_amount" />

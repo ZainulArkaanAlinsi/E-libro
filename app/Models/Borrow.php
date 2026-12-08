@@ -90,6 +90,12 @@ class Borrow extends Model
         return $at->greaterThan($due) ? (int) $due->diffInDays($at, true) : 0;
     }
 
+    /** Masih dipinjam dan sudah lewat hari tenggat (zona waktu perpustakaan). */
+    public function isOverdue(): bool
+    {
+        return $this->status === self::STATUS_BORROWED && $this->overdueDays(now()) > 0;
+    }
+
     /** Perkiraan denda berjalan untuk pinjaman yang belum kembali. */
     public function accruingFine(): int
     {

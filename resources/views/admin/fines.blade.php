@@ -40,12 +40,12 @@
                             <td class="px-4 py-3"><a href="{{ route('book.show', $borrow->book->slug) }}" class="font-medium hover:underline line-clamp-1">{{ $borrow->book->title }}</a></td>
                             <td class="px-4 py-3 text-ink-2">
                                 {{ $borrow->status === 'lost' ? 'Buku hilang' : 'Terlambat' }}{{ $borrow->overdueDays() ? ' · '.$borrow->overdueDays().' hari' : '' }}
-                                <span class="block text-xs">Tenggat {{ $borrow->returned_at?->translatedFormat('d M Y') }} · ditutup {{ $borrow->closed_at?->translatedFormat('d M Y') ?? '—' }}</span>
+                                <span class="block text-xs">Tenggat {{ $borrow->returned_at?->libraryTime()->translatedFormat('d M Y') }} · ditutup {{ $borrow->closed_at?->libraryTime()->translatedFormat('d M Y') ?? '—' }}</span>
                             </td>
                             <td class="px-4 py-3 text-right font-medium"><x-rupiah :amount="$borrow->fine_amount" /></td>
                             <td class="px-4 py-3">
                                 @if ($settled)
-                                    <span class="block text-right text-ink-2">{{ $borrow->fine_settlement === 'paid' ? ($borrow->finePayment ? 'Lunas online · '.$borrow->finePayment->reference : 'Lunas') : 'Dihapuskan' }} · {{ $borrow->fine_settled_at?->translatedFormat('d M Y') }}</span>
+                                    <span class="block text-right text-ink-2">{{ $borrow->fine_settlement === 'paid' ? ($borrow->finePayment ? 'Lunas online · '.$borrow->finePayment->reference : 'Lunas') : 'Dihapuskan' }} · {{ $borrow->fine_settled_at?->libraryTime()->translatedFormat('d M Y') }}</span>
                                 @else
                                     <div class="flex justify-end gap-2">
                                         <form action="{{ route('admin.fines.settle', $borrow) }}" method="POST">@csrf @method('PATCH')
