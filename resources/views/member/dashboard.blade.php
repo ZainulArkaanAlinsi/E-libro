@@ -10,12 +10,12 @@
 
         @php
             $borrowed = $active->where('status', 'borrowed');
-            $overdue = $borrowed->filter(fn ($b) => $b->returned_at && $b->returned_at->isPast());
+            $overdue = $borrowed->filter(fn ($b) => $b->isOverdue());
         @endphp
         @foreach ($holds as $hold)
             <div class="mt-6 flex flex-wrap items-center gap-3 rounded-xl border border-forest/30 bg-forest-50 p-4 text-sm" role="status">
                 <x-icon name="check" class="h-5 w-5 shrink-0 text-forest" />
-                <p class="flex-1">Reservasi <strong>{{ $hold->book->title }}</strong> siap diambil. Ajukan pinjam sebelum {{ $hold->expires_at->translatedFormat('d M Y, H:i') }}.</p>
+                <p class="flex-1">Reservasi <strong>{{ $hold->book->title }}</strong> siap diambil. Ajukan pinjam sebelum {{ $hold->expires_at->libraryTime()->translatedFormat('d M Y, H:i T') }}.</p>
                 <form action="{{ route('borrow.request', $hold->book_id) }}" method="POST">@csrf
                     <button class="btn-primary h-9 min-h-0 px-3 text-xs">Ajukan pinjam</button>
                 </form>
@@ -56,10 +56,10 @@
                                 <a href="{{ route('book.show', $borrow->book->slug) }}" class="font-serif font-semibold hover:underline line-clamp-1">{{ $borrow->book->title }}</a>
                                 <p class="text-sm text-ink-2">
                                     @if ($borrow->status === 'borrowed')
-                                        @if ($borrow->returned_at?->isPast())
-                                            <span class="font-medium text-red-700">Terlambat sejak {{ $borrow->returned_at->translatedFormat('d M Y') }}</span>
+                                        @if ($borrow->isOverdue())
+                                            <span class="font-medium text-red-700">Terlambat sejak {{ $borrow->returned_at->libraryTime()->translatedFormat('d M Y') }}</span>
                                         @else
-                                            Kembalikan sebelum {{ $borrow->returned_at?->translatedFormat('d M Y') }} ({{ $borrow->returned_at?->diffForHumans() }})
+                                            Kembalikan sebelum {{ $borrow->returned_at?->libraryTime()->translatedFormat('d M Y') }} ({{ $borrow->returned_at?->diffForHumans() }})
                                         @endif
                                     @else
                                         Diajukan {{ $borrow->created_at->diffForHumans() }}

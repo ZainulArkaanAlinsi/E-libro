@@ -20,7 +20,7 @@
                     <dt class="text-ink-2">Status</dt>
                     <dd class="mt-1 font-medium">
                         @switch($payment->status)
-                            @case('paid') <span class="text-forest">Lunas · {{ $payment->paid_at->translatedFormat('d M Y, H:i') }}</span> @break
+                            @case('paid') <span class="text-forest">Lunas · {{ $payment->paid_at->libraryTime()->translatedFormat('d M Y, H:i T') }}</span> @break
                             @case('cancelled') <span class="text-ink-2">Dibatalkan</span> @break
                             @default <span class="text-amber-800">Menunggu pembayaran</span>
                         @endswitch

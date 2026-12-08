@@ -49,7 +49,7 @@
                         @elseif ($myBorrow)
                             <span class="btn-secondary h-12 cursor-default">
                                 <x-icon name="clock" class="h-4 w-4" />
-                                {{ $myBorrow->status === 'pending' ? 'Permintaan pinjam menunggu persetujuan' : 'Sedang kamu pinjam · kembali '.$myBorrow->returned_at?->translatedFormat('d M Y') }}
+                                {{ $myBorrow->status === 'pending' ? 'Permintaan pinjam menunggu persetujuan' : 'Sedang kamu pinjam · kembali '.$myBorrow->returned_at?->libraryTime()->translatedFormat('d M Y') }}
                             </span>
                         @elseif ($myReservation?->isHeld())
                             <form action="{{ route('borrow.request', $book->id) }}" method="POST">@csrf
@@ -84,7 +84,7 @@
 
                 <p class="mt-3 text-sm text-ink-2">
                     @if ($myReservation?->isHeld())
-                        Buku ini disimpan untukmu sampai {{ $myReservation->expires_at->translatedFormat('d M Y, H:i') }}. Lewat dari itu, giliran pemesan berikutnya.
+                        Buku ini disimpan untukmu sampai {{ $myReservation->expires_at->libraryTime()->translatedFormat('d M Y, H:i T') }}. Lewat dari itu, giliran pemesan berikutnya.
                     @elseif ($book->isReadableOnline())
                         Karya public domain — dibaca langsung lewat Internet Archive, tanpa akun.
                     @elseif ($book->isAvailable())

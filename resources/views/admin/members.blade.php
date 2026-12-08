@@ -21,7 +21,7 @@
                         <tr>
                             <td class="px-4 py-3 font-medium">{{ $member->name }}</td>
                             <td class="px-4 py-3 text-ink-2">{{ $member->email }}</td>
-                            <td class="px-4 py-3 tabular-nums text-ink-2">{{ $member->created_at?->translatedFormat('d M Y') }}</td>
+                            <td class="px-4 py-3 tabular-nums text-ink-2">{{ $member->created_at?->libraryTime()->translatedFormat('d M Y') }}</td>
                             <td class="px-4 py-3 text-right tabular-nums">{{ $member->active_borrows_count }} / {{ $member->borrows_count }}</td>
                         </tr>
                     @endforeach

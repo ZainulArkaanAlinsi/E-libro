@@ -35,7 +35,7 @@ class FinePaymentController extends Controller
             }
 
             return $user->finePayments()->create([
-                'reference' => 'DND-'.now()->format('ymd').'-'.Str::upper(Str::random(6)),
+                'reference' => 'DND-'.now(config('library.timezone'))->format('ymd').'-'.Str::upper(Str::random(6)),
                 'method' => $data['method'],
                 'amount' => $total,
             ]);

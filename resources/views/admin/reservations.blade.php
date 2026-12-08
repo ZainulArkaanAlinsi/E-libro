@@ -34,11 +34,11 @@
                             <td class="px-4 py-3"><span class="block">{{ $reservation->user->name }}</span><span class="text-xs text-ink-2">{{ $reservation->user->email }}</span></td>
                             <td class="px-4 py-3 text-ink-2">
                                 @if ($reservation->status === 'ready')
-                                    Disimpan sampai {{ $reservation->expires_at?->translatedFormat('d M Y, H:i') }}
+                                    Disimpan sampai {{ $reservation->expires_at?->libraryTime()->translatedFormat('d M Y, H:i T') }}
                                 @elseif ($reservation->status === 'waiting')
-                                    Antrean ke-{{ $reservation->queuePosition() }} · sejak {{ $reservation->created_at->translatedFormat('d M Y') }}
+                                    Antrean ke-{{ $reservation->queuePosition() }} · sejak {{ $reservation->created_at->libraryTime()->translatedFormat('d M Y') }}
                                 @else
-                                    Diperbarui {{ $reservation->updated_at->translatedFormat('d M Y') }}
+                                    Diperbarui {{ $reservation->updated_at->libraryTime()->translatedFormat('d M Y') }}
                                 @endif
                             </td>
                             <td class="px-4 py-3"><span class="chip {{ $badgeClass }}">{{ $badge }}</span></td>
