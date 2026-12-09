@@ -33,7 +33,7 @@ books = Table(
     Column("author", String(255), nullable=False),
     Column("published_year", Integer, nullable=False),
     Column("image", String(255)),
-    Column("borrow_count", String(255), nullable=False, default="0"),
+    Column("borrow_count", Integer, nullable=False, default=0),
     Column("status", String(20), nullable=False, default="available"),
     Column("created_at", DateTime),
     Column("updated_at", DateTime),

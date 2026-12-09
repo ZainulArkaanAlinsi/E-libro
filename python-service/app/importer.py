@@ -95,7 +95,7 @@ def import_books(conn: Connection, subjects: list[str], limit: int, client: http
                 **row,
                 slug=unique_slug(conn, row["title"]),
                 status="available",
-                borrow_count="0",
+                borrow_count=0,
                 created_at=now,
                 updated_at=now,
             ))
