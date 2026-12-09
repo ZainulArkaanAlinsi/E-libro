@@ -20,4 +20,7 @@ return [
 
     // Batas reservasi aktif (menunggu + siap diambil) per anggota.
     'max_active_reservations' => (int) env('LIBRARY_MAX_RESERVATIONS', 3),
+
+    // Berapa kali satu pinjaman boleh diperpanjang (tiap kali menambah loan_days).
+    'max_renewals' => (int) env('LIBRARY_MAX_RENEWALS', 1),
 ];

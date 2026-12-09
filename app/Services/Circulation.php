@@ -5,6 +5,8 @@ namespace App\Services;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Reservation;
+use App\Models\User;
+use App\Notifications\LibraryNotice;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -33,6 +35,13 @@ class Circulation
                 'expires_at' => now()->addDays((int) config('library.hold_days')),
             ]);
             $book->update(['status' => Book::STATUS_UNAVAILABLE]);
+
+            $this->notify($next->user_id, new LibraryNotice(
+                'reservation_ready',
+                'Reservasi siap diambil',
+                '"'.$book->title.'" disimpan untukmu sampai '.$next->expires_at->libraryTime()->translatedFormat('d M Y, H:i T').'. Ajukan pinjam sebelum itu.',
+                route('book.show', $book->slug),
+            ));
 
             return;
         }
@@ -97,6 +106,81 @@ class Circulation
         Reservation::where('book_id', $book->id)
             ->active()
             ->update(['status' => Reservation::STATUS_CANCELLED, 'updated_at' => now()]);
+    }
+
+    /**
+     * Perpanjang tenggat sebanyak loan_days. Mengembalikan pesan galat, atau null bila berhasil.
+     */
+    public function renew(Borrow $borrow, User $user): ?string
+    {
+        if ($reason = $user->circulationBlockReason()) {
+            return $reason;
+        }
+
+        return DB::transaction(function () use ($borrow) {
+            // Kunci buku dulu (sama dengan reservasi) supaya antrean baru tidak lolos di tengah jalan.
+            Book::lockForUpdate()->find($borrow->book_id);
+            $borrow = Borrow::lockForUpdate()->find($borrow->id);
+
+            if ($reason = $borrow->renewalBlockReason()) {
+                return $reason;
+            }
+
+            $borrow->update([
+                'returned_at' => $borrow->returned_at->copy()->addDays((int) config('library.loan_days')),
+                'renewal_count' => $borrow->renewal_count + 1,
+                'due_reminder_sent_at' => null,
+            ]);
+
+            return null;
+        });
+    }
+
+    /**
+     * Ingatkan anggota yang tenggatnya hari ini atau besok (zona waktu perpustakaan).
+     * Tiap pinjaman hanya diingatkan sekali per tenggat.
+     */
+    public function sendDueReminders(?int $userId = null): int
+    {
+        $tz = config('library.timezone');
+        $from = now($tz)->startOfDay()->setTimezone(config('app.timezone'));
+        $until = now($tz)->addDays(2)->startOfDay()->setTimezone(config('app.timezone'));
+
+        $borrows = Borrow::with('book')
+            ->where('status', Borrow::STATUS_BORROWED)
+            ->whereNull('due_reminder_sent_at')
+            ->where('returned_at', '>=', $from)
+            ->where('returned_at', '<', $until)
+            ->when($userId, fn ($q) => $q->where('user_id', $userId))
+            ->get();
+
+        $sent = 0;
+        foreach ($borrows as $borrow) {
+            // Tandai dulu secara atomik supaya dua permintaan bersamaan tidak mengirim dua kali.
+            $claimed = Borrow::whereKey($borrow->id)->whereNull('due_reminder_sent_at')->update(['due_reminder_sent_at' => now()]);
+            if (! $claimed) {
+                continue;
+            }
+
+            $due = $borrow->returned_at->libraryTime();
+            $when = $due->isSameDay(now($tz)) ? 'hari ini' : 'besok';
+            $this->notify($borrow->user_id, new LibraryNotice(
+                'due_soon',
+                'Tenggat pengembalian '.$when,
+                'Kembalikan "'.$borrow->book->title.'" paling lambat '.$due->translatedFormat('d M Y').' supaya tidak kena denda'
+                    .($borrow->renewalBlockReason() === null ? ', atau perpanjang pinjamannya.' : '.'),
+                route('member.borrows'),
+            ));
+            $sent++;
+        }
+
+        return $sent;
+    }
+
+    /** Kirim pemberitahuan ke anggota; dipakai juga oleh alur admin. */
+    public function notify(int $userId, LibraryNotice $notice): void
+    {
+        User::find($userId)?->notify($notice);
     }
 
     public function lateFine(Borrow $borrow): int

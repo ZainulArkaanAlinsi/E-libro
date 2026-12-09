@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Book;
 use App\Models\Borrow;
 use App\Models\Reservation;
+use App\Notifications\LibraryNotice;
 use App\Services\Circulation;
 use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
@@ -65,6 +66,17 @@ class BorrowController extends Controller
         return redirect()->route('dashboard.index')->with('success', 'Borrow request sent, waiting for admin approval');
     }
 
+    public function renew(Request $request, Borrow $borrow): RedirectResponse
+    {
+        abort_unless($borrow->user_id === $request->user()->id, 404);
+
+        if ($error = $this->circulation->renew($borrow, $request->user())) {
+            return redirect()->back()->with('error', $error);
+        }
+
+        return redirect()->back()->with('success', 'Pinjaman diperpanjang sampai '.$borrow->fresh()->returned_at->libraryTime()->translatedFormat('d M Y').'.');
+    }
+
     public function accept(Request $request): RedirectResponse
     {
         return $this->transition($request, Borrow::STATUS_PENDING, function (Borrow $borrow) {
@@ -74,6 +86,12 @@ class BorrowController extends Controller
             ]);
             $borrow->book->update(['status' => Book::STATUS_UNAVAILABLE]);
             $borrow->book->increment('borrow_count');
+            $this->circulation->notify($borrow->user_id, new LibraryNotice(
+                'borrow_accepted',
+                'Peminjaman disetujui',
+                '"'.$borrow->book->title.'" boleh kamu ambil. Kembalikan paling lambat '.$borrow->returned_at->libraryTime()->translatedFormat('d M Y').'.',
+                route('member.borrows'),
+            ));
         }, 'Borrow request accepted');
     }
 
@@ -82,6 +100,12 @@ class BorrowController extends Controller
         return $this->transition($request, Borrow::STATUS_PENDING, function (Borrow $borrow) {
             $borrow->update(['status' => Borrow::STATUS_REJECTED, 'closed_at' => now()]);
             $this->circulation->release($borrow->book);
+            $this->circulation->notify($borrow->user_id, new LibraryNotice(
+                'borrow_rejected',
+                'Peminjaman ditolak',
+                'Permintaan pinjam "'.$borrow->book->title.'" ditolak pustakawan.',
+                route('book.show', $borrow->book->slug),
+            ));
         }, 'Borrow request rejected');
     }
 
@@ -96,6 +120,14 @@ class BorrowController extends Controller
                 'fine_amount' => $fine,
             ]);
             $this->circulation->release($borrow->book);
+            if ($fine > 0) {
+                $this->circulation->notify($borrow->user_id, new LibraryNotice(
+                    'fine_recorded',
+                    'Denda keterlambatan dicatat',
+                    '"'.$borrow->book->title.'" kembali terlambat '.$borrow->overdueDays().' hari. Denda '.Money::rupiah($fine).'.',
+                    route('member.borrows').'#bayar-denda',
+                ));
+            }
         }, 'Book marked as returned');
 
         return $fine > 0
@@ -113,6 +145,12 @@ class BorrowController extends Controller
                 'fine_amount' => $this->circulation->lateFine($borrow) + (int) config('library.lost_book_fee'),
             ]);
             $this->circulation->cancelQueue($borrow->book);
+            $this->circulation->notify($borrow->user_id, new LibraryNotice(
+                'fine_recorded',
+                'Buku dicatat hilang',
+                '"'.$borrow->book->title.'" dicatat hilang. Biaya penggantian dan denda '.Money::rupiah($borrow->fine_amount).'.',
+                route('member.borrows').'#bayar-denda',
+            ));
         }, 'Book marked as lost');
     }
 

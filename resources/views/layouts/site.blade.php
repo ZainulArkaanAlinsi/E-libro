@@ -31,6 +31,15 @@
 
             <div class="ml-auto flex items-center gap-2 lg:ml-2">
                 @auth
+                    @unless (auth()->user()->isAdmin())
+                        @php($unread = auth()->user()->unreadNotifications()->count())
+                        <a href="{{ route('notifications.index') }}" class="btn-ghost relative h-10 min-h-0 w-10 px-0" aria-label="Notifikasi{{ $unread ? ', '.$unread.' belum dibaca' : '' }}">
+                            <x-icon name="bell" class="h-5 w-5" />
+                            @if ($unread)
+                                <span class="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-red-600 px-1 text-[10px] font-semibold leading-none text-white" aria-hidden="true">{{ $unread > 9 ? '9+' : $unread }}</span>
+                            @endif
+                        </a>
+                    @endunless
                     <a href="{{ route('dashboard.index') }}" class="btn-secondary hidden h-10 min-h-0 sm:inline-flex">
                         <x-icon :name="auth()->user()->isAdmin() ? 'grid' : 'user'" class="h-4 w-4" />
                         {{ auth()->user()->isAdmin() ? 'Admin' : 'Perpustakaanku' }}

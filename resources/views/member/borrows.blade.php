@@ -117,7 +117,20 @@
                                         @endif
                                     </p>
                                 </div>
-                                <x-borrow-status :status="$borrow->status" />
+                                <div class="flex items-center gap-2">
+                                    @if ($borrow->status === 'borrowed')
+                                        @if ($borrow->renewalBlockReason() === null && ! $fineTotal)
+                                            <form action="{{ route('borrow.renew', $borrow) }}" method="POST">@csrf
+                                                <button class="btn-secondary h-9 min-h-0 px-3 text-xs" data-confirm="Perpanjang pinjaman {{ config('library.loan_days') }} hari lagi?">
+                                                    <x-icon name="refresh" class="h-3.5 w-3.5" /> Perpanjang
+                                                </button>
+                                            </form>
+                                        @elseif ($borrow->renewal_count > 0)
+                                            <span class="text-xs text-ink-2">Sudah diperpanjang</span>
+                                        @endif
+                                    @endif
+                                    <x-borrow-status :status="$borrow->status" />
+                                </div>
                             </li>
                         @endforeach
                     </ul>

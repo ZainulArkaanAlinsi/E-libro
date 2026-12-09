@@ -28,6 +28,8 @@ class Borrow extends Model
         'fine_settled_at',
         'fine_settlement',
         'fine_payment_id',
+        'renewal_count',
+        'due_reminder_sent_at',
     ];
 
     protected $attributes = [
@@ -40,6 +42,8 @@ class Borrow extends Model
             'returned_at' => 'datetime',
             'closed_at' => 'datetime',
             'fine_settled_at' => 'datetime',
+            'due_reminder_sent_at' => 'datetime',
+            'renewal_count' => 'integer',
             'fine_amount' => 'integer',
         ];
     }
@@ -94,6 +98,27 @@ class Borrow extends Model
     public function isOverdue(): bool
     {
         return $this->status === self::STATUS_BORROWED && $this->overdueDays(now()) > 0;
+    }
+
+    /**
+     * Alasan pinjaman ini tidak bisa diperpanjang, atau null bila bisa.
+     */
+    public function renewalBlockReason(): ?string
+    {
+        if ($this->status !== self::STATUS_BORROWED) {
+            return 'Hanya buku yang sedang dipinjam yang bisa diperpanjang.';
+        }
+        if ($this->isOverdue()) {
+            return 'Pinjaman yang sudah terlambat tidak bisa diperpanjang. Kembalikan bukunya.';
+        }
+        if ($this->renewal_count >= (int) config('library.max_renewals')) {
+            return 'Batas perpanjangan pinjaman ini sudah tercapai.';
+        }
+        if (Reservation::where('book_id', $this->book_id)->where('status', Reservation::STATUS_WAITING)->exists()) {
+            return 'Buku ini sudah dipesan anggota lain, jadi tidak bisa diperpanjang.';
+        }
+
+        return null;
     }
 
     /** Perkiraan denda berjalan untuk pinjaman yang belum kembali. */
