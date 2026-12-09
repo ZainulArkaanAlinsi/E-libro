@@ -6,7 +6,7 @@ E-Libro runs as three Render resources defined in `render.yaml`:
 |---|---|---|
 | `elibro-web` | Docker web service (Laravel 12, PHP 8.4) | Public site, member area, admin |
 | `elibro-python` | Python web service (FastAPI) | Recommendations, analytics, search, import |
-| Neon Postgres (external) | Neon Free plan | Shared database for both services |
+| Supabase Postgres (external, project `elibro`, us-west-1) | Supabase Free plan | Shared database for both services |
 
 Pushing to `main` redeploys both services (blueprint auto-sync).
 
@@ -27,7 +27,7 @@ Pushing to `main` redeploys both services (blueprint auto-sync).
 | `APP_URL` | web | Set to the public origin (e.g. `https://library.example.org`) once a custom domain is used. |
 | `APP_NAME` | web | `E-Libro`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | web | Secrets. Admin created on first boot only; change the password after first login. |
-| `DB_CONNECTION`, `DB_URL` | web | Neon connection string (`...?sslmode=require`), set by hand in the dashboard. The Python service reads the same value from `DATABASE_URL`. |
+| `DB_CONNECTION`, `DB_URL` | web | Supabase session-pooler connection string (`aws-1-us-west-1.pooler.supabase.com:5432`, user `elibro.<project-ref>`, `?sslmode=require`), set by hand in the dashboard. Keep the database in a US West region: Render runs in Oregon, and a Singapore database made every request take ~8 s. The Python service reads the same value from `DATABASE_URL`. |
 | `PYTHON_SERVICE_URL` | web | **Public** URL of the Python service. Free instances cannot receive private-network traffic. |
 | `PYTHON_SERVICE_TIMEOUT` | web | Seconds; default 3, set to 8 on Render (cold starts). |
 | `DATABASE_URL`, `SERVICE_TOKEN` | python | DB connection and token for `POST /import`. |
@@ -50,7 +50,7 @@ Never commit real values. Local development uses process environment variables.
 
 ## Free-tier limits (read before a real launch)
 
-- The database lives on **Neon Free**: 1 GB storage and 100 CU-hours per month. It does not expire, but it suspends after 5 minutes idle, so the first query after that is slower. (Render Free Postgres was dropped because it expires 30 days after creation.)
+- The database lives on **Supabase Free** (500 MB). It does not expire, but Supabase pauses a free project after 7 days without database activity; resume it from the Supabase dashboard. (Render Free Postgres was dropped because it expires 30 days after creation.)
 - Free web services **sleep after ~15 minutes idle**. The first request after sleep takes 30–60 s.
 - **Uploaded cover images are lost on every deploy** (ephemeral disk). Imported covers are external
   URLs and are not affected. For uploads, attach a Render Disk at `storage/app/public` or move
@@ -59,13 +59,13 @@ Never commit real values. Local development uses process environment variables.
 ## Backups & restore
 
 ```bash
-# Backup (connection string from the Neon console → Connect)
+# Backup (connection string from the Supabase dashboard → Connect)
 pg_dump "$EXTERNAL_DATABASE_URL" --format=custom --file=elibro-$(date +%F).dump
 # Restore into an empty database
 pg_restore --clean --no-owner --dbname "$TARGET_DATABASE_URL" elibro-YYYY-MM-DD.dump
 ```
 
-Neon Free keeps a 6-hour restore window; take your own `pg_dump` for anything older.
+Supabase Free has no point-in-time recovery; take your own `pg_dump` regularly.
 
 ## Health checks & monitoring
 
