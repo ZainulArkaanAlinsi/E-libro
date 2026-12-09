@@ -116,7 +116,7 @@ it('does not let members borrow or favorite unpublished books', function () {
     $user = User::factory()->create();
     $draft = Book::factory()->create(['is_published' => false]);
 
-    $this->actingAs($user)->post(route('borrow.request', $draft->id))->assertSessionHas('error', 'Book not found');
+    $this->actingAs($user)->post(route('borrow.request', $draft->id))->assertSessionHas('error', 'Buku tidak ditemukan.');
     expect($draft->fresh()->status)->toBe(Book::STATUS_AVAILABLE);
     $this->actingAs($user)->post(route('favorite.toggle', $draft))->assertNotFound();
 });
@@ -136,4 +136,15 @@ it('lets admins search members', function () {
     $this->actingAs(User::factory()->create(['role' => 'admin']))
         ->get(route('admin.members', ['q' => 'siti']))
         ->assertOk()->assertSee('Siti Aminah')->assertDontSee('budi@example.com');
+});
+
+it('shows validation errors in Indonesian', function () {
+    User::factory()->create(['email' => 'ada@contoh.id']);
+
+    $this->post(route('register'), ['name' => 'Ad', 'email' => 'ada@contoh.id', 'password' => '123', 'password_confirmation' => 'beda'])
+        ->assertSessionHasErrors([
+            'name' => 'Nama minimal 3 karakter.',
+            'email' => 'Email sudah dipakai.',
+            'password' => 'Kata sandi minimal 6 karakter.',
+        ]);
 });

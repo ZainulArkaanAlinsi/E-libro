@@ -35,7 +35,7 @@ it('rejects a request for an unavailable book', function () {
     $this->actingAs(User::factory()->create())
         ->from(route('dashboard.index'))
         ->post(route('borrow.request', $book->id))
-        ->assertSessionHas('error', 'Book is unavailable');
+        ->assertSessionHas('error', 'Buku ini sedang tidak tersedia.');
 
     expect(Borrow::count())->toBe(0);
 });

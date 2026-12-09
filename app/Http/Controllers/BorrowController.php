@@ -34,7 +34,7 @@ class BorrowController extends Controller
             $book = Book::published()->whereKey($id)->lockForUpdate()->first();
 
             if (! $book) {
-                return 'Book not found';
+                return 'Buku tidak ditemukan.';
             }
 
             $hold = Reservation::where('book_id', $book->id)
@@ -45,7 +45,7 @@ class BorrowController extends Controller
                 ->first();
 
             if (! $hold && (! $book->isAvailable() || $book->availableCopiesCount() < 1)) {
-                return 'Book is unavailable';
+                return 'Buku ini sedang tidak tersedia.';
             }
             if ($user->borrows()->where('book_id', $book->id)->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->exists()) {
                 return 'Kamu sedang meminjam atau mengajukan buku ini.';
@@ -67,7 +67,7 @@ class BorrowController extends Controller
             return redirect()->back()->with('error', $error);
         }
 
-        return redirect()->route('dashboard.index')->with('success', 'Borrow request sent, waiting for admin approval');
+        return redirect()->route('dashboard.index')->with('success', 'Permintaan pinjam terkirim, menunggu persetujuan pustakawan.');
     }
 
     public function renew(Request $request, Borrow $borrow): RedirectResponse
@@ -96,7 +96,7 @@ class BorrowController extends Controller
                 '"'.$borrow->book->title.'" boleh kamu ambil. Kembalikan paling lambat '.$borrow->returned_at->libraryTime()->translatedFormat('d M Y').'.',
                 route('member.borrows'),
             ));
-        }, 'Borrow request accepted');
+        }, 'Peminjaman disetujui.');
     }
 
     public function decline(Request $request): RedirectResponse
@@ -110,7 +110,7 @@ class BorrowController extends Controller
                 'Permintaan pinjam "'.$borrow->book->title.'" ditolak pustakawan.',
                 route('book.show', $borrow->book->slug),
             ));
-        }, 'Borrow request rejected');
+        }, 'Permintaan pinjam ditolak.');
     }
 
     public function markReturned(Request $request): RedirectResponse
@@ -132,7 +132,7 @@ class BorrowController extends Controller
                     route('member.borrows').'#bayar-denda',
                 ));
             }
-        }, 'Book marked as returned');
+        }, 'Buku dicatat kembali.');
 
         return $fine > 0
             ? $response->with('success', 'Buku dikembalikan. Denda keterlambatan '.Money::rupiah($fine).' dicatat.')
@@ -155,7 +155,7 @@ class BorrowController extends Controller
                 '"'.$borrow->book->title.'" dicatat hilang. Biaya penggantian dan denda '.Money::rupiah($borrow->fine_amount).'.',
                 route('member.borrows').'#bayar-denda',
             ));
-        }, 'Book marked as lost');
+        }, 'Buku dicatat hilang.');
     }
 
     /**
@@ -180,7 +180,7 @@ class BorrowController extends Controller
         });
 
         if (! $ok) {
-            return redirect()->back()->with('error', 'Borrow status has already changed');
+            return redirect()->back()->with('error', 'Status peminjaman sudah berubah.');
         }
 
         return redirect()->back()->with('success', $message);
