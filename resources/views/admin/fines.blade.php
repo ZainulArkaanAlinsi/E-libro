@@ -18,7 +18,7 @@
         </div>
     </div>
 
-    <nav class="mt-8 flex gap-1 overflow-x-auto border-b border-line text-sm" aria-label="Filter denda">
+    <nav class="mt-8 flex gap-1 overflow-x-auto scrollbar-none border-b border-line text-sm" aria-label="Filter denda">
         @foreach ([null => 'Belum lunas', 'settled' => 'Selesai'] as $key => $label)
             @php $current = $settled ? 'settled' : ''; @endphp
             <a href="{{ route('admin.fines', array_filter(['status' => $key])) }}" @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-3', 'border-forest font-medium' => $current === (string) $key, 'border-transparent text-ink-2 hover:text-ink' => $current !== (string) $key])>{{ $label }}</a>

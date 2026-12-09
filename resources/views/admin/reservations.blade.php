@@ -3,7 +3,7 @@
 @section('heading', 'Reservasi')
 
 @section('content')
-    <nav class="flex gap-1 overflow-x-auto border-b border-line text-sm" aria-label="Filter status">
+    <nav class="flex gap-1 overflow-x-auto scrollbar-none border-b border-line text-sm" aria-label="Filter status">
         @foreach ([null => 'Aktif', 'ready' => 'Siap diambil', 'waiting' => 'Menunggu', 'fulfilled' => 'Dipinjam', 'expired' => 'Kedaluwarsa', 'cancelled' => 'Dibatalkan'] as $key => $label)
             <a href="{{ route('admin.reservations', array_filter(['status' => $key])) }}" @class(['-mb-px whitespace-nowrap border-b-2 px-3 py-3', 'border-forest font-medium' => (string) $status === (string) $key, 'border-transparent text-ink-2 hover:text-ink' => (string) $status !== (string) $key])>{{ $label }}</a>
         @endforeach

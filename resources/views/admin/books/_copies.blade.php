@@ -52,7 +52,7 @@
                                     @endunless
                                 @else
                                     <input type="hidden" name="condition" value="circulating">
-                                    <button class="text-xs text-ink-2 underline hover:text-ink">Kembalikan ke rak</button>
+                                    <button class="text-xs text-ink-2 underline hover:text-ink">{{ $copy->condition === 'lost' ? 'Ditemukan, kembalikan ke rak' : 'Kembalikan ke rak' }}</button>
                                 @endif
                             </form>
                         </td>
