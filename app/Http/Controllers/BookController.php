@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookCover;
 use App\Models\Borrow;
 use App\Models\Category;
 use App\Models\Reservation;
@@ -102,6 +103,7 @@ class BookController extends Controller
                 $oldPath = $book->storedImagePath();
                 $data['image'] = $this->storeImage($request);
                 if ($oldPath) {
+                    BookCover::deleteFile($book->image);
                     Storage::disk('public')->delete($oldPath);
                 }
             } else {
@@ -143,6 +145,7 @@ class BookController extends Controller
         });
 
         if ($path = $book->storedImagePath()) {
+            BookCover::deleteFile($book->image);
             Storage::disk('public')->delete($path);
         }
 
@@ -164,11 +167,7 @@ class BookController extends Controller
 
     private function storeImage(Request $request): string
     {
-        $image = $request->file('image');
-        $name = time().'-'.Str::random(8).'.'.$image->extension();
-        $image->storeAs('book-images', $name, 'public');
-
-        return $name;
+        return BookCover::storeUpload($request->file('image'));
     }
 
     private function rules(?Book $book = null): array

@@ -144,7 +144,7 @@
                     @foreach ($recommendations as $rec)
                         @php
                             $img = $rec['image'] ?? null;
-                            $src = $img && preg_match('#^(https?:|data:)#', $img) ? $img : ($img ? asset('storage/book-images/'.$img) : null);
+                            $src = $img && preg_match('#^(https?:|data:)#', $img) ? $img : ($img ? route('cover.show', $img) : null);
                         @endphp
                         <article class="group relative">
                             <div class="aspect-[2/3] overflow-hidden rounded-md bg-surface-2 shadow-book">
