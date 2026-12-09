@@ -60,7 +60,7 @@ class DashboardController extends Controller
     {
         $status = $request->query('status');
 
-        $borrows = Borrow::with(['user', 'book'])
+        $borrows = Borrow::with(['user', 'book', 'copy'])
             ->when(
                 in_array($status, [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED, Borrow::STATUS_RETURNED, Borrow::STATUS_LOST, Borrow::STATUS_REJECTED], true),
                 fn ($q) => $q->where('status', $status),

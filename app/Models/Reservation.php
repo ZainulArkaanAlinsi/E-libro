@@ -19,7 +19,7 @@ class Reservation extends Model
 
     public const ACTIVE = [self::STATUS_WAITING, self::STATUS_READY];
 
-    protected $fillable = ['user_id', 'book_id', 'status', 'ready_at', 'expires_at'];
+    protected $fillable = ['user_id', 'book_id', 'status', 'ready_at', 'expires_at', 'book_copy_id'];
 
     protected $attributes = [
         'status' => self::STATUS_WAITING,
@@ -36,6 +36,11 @@ class Reservation extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function copy()
+    {
+        return $this->belongsTo(BookCopy::class, 'book_copy_id');
     }
 
     public function book()

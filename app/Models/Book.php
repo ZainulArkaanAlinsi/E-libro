@@ -65,6 +65,53 @@ class Book extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Setiap judul baru (form admin, impor katalog) langsung punya satu eksemplar fisik.
+        static::created(function (Book $book) {
+            $book->copies()->create(['code' => BookCopy::nextCode($book)]);
+        });
+    }
+
+    public function copies()
+    {
+        return $this->hasMany(BookCopy::class);
+    }
+
+    public function circulatingCopiesCount(): int
+    {
+        return $this->copies()->where('condition', BookCopy::CIRCULATING)->count();
+    }
+
+    /** Eksemplar beredar dikurangi yang sedang dipinjam/diajukan dan yang disimpan untuk pemesan. */
+    public function availableCopiesCount(): int
+    {
+        $inUse = $this->borrows()->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->count()
+            + Reservation::where('book_id', $this->id)->where('status', Reservation::STATUS_READY)->count();
+
+        return max(0, $this->circulatingCopiesCount() - $inUse);
+    }
+
+    /** Eksemplar beredar yang tidak sedang dipakai, untuk dicatat pada peminjaman/reservasi. */
+    public function freeCopy(): ?BookCopy
+    {
+        $used = $this->borrows()->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])
+            ->whereNotNull('book_copy_id')->pluck('book_copy_id')
+            ->merge(Reservation::where('book_id', $this->id)->where('status', Reservation::STATUS_READY)
+                ->whereNotNull('book_copy_id')->pluck('book_copy_id'));
+
+        return $this->copies()->where('condition', BookCopy::CIRCULATING)->whereNotIn('id', $used)->orderBy('id')->first();
+    }
+
+    /** Samakan kolom status (dipakai katalog & filter) dengan jumlah eksemplar tersedia. */
+    public function syncAvailability(): void
+    {
+        $status = $this->availableCopiesCount() > 0 ? self::STATUS_AVAILABLE : self::STATUS_UNAVAILABLE;
+        if ($this->status !== $status) {
+            $this->update(['status' => $status]);
+        }
+    }
+
     public function reviews()
     {
         return $this->hasMany(Review::class);

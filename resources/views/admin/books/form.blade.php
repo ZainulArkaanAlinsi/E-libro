@@ -103,4 +103,8 @@
             </div>
         </div>
     </form>
+
+    @if ($editing)
+        @include('admin.books._copies')
+    @endif
 @endsection

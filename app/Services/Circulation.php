@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Book;
+use App\Models\BookCopy;
 use App\Models\Borrow;
 use App\Models\Reservation;
 use App\Models\User;
@@ -16,25 +17,29 @@ use Illuminate\Support\Facades\DB;
 class Circulation
 {
     /**
-     * Buku baru saja bebas (dikembalikan, permintaan ditolak, atau reservasi gugur).
-     * Berikan ke pemesan terdepan bila ada; kalau tidak, buku kembali tersedia.
-     * Harus dipanggil di dalam transaksi.
+     * Ada eksemplar yang mungkin baru bebas (dikembalikan, permintaan ditolak, reservasi
+     * gugur, atau eksemplar ditambah). Eksemplar bebas diberikan ke pemesan terdepan;
+     * sisanya tersedia untuk dipinjam. Harus dipanggil di dalam transaksi dengan baris
+     * buku sudah dikunci.
      */
     public function release(Book $book): void
     {
-        $next = Reservation::where('book_id', $book->id)
-            ->where('status', Reservation::STATUS_WAITING)
-            ->orderBy('id')
-            ->lockForUpdate()
-            ->first();
+        while ($book->availableCopiesCount() > 0) {
+            $next = Reservation::where('book_id', $book->id)
+                ->where('status', Reservation::STATUS_WAITING)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->first();
+            if (! $next) {
+                break;
+            }
 
-        if ($next) {
             $next->update([
                 'status' => Reservation::STATUS_READY,
                 'ready_at' => now(),
                 'expires_at' => now()->addDays((int) config('library.hold_days')),
+                'book_copy_id' => $book->freeCopy()?->id,
             ]);
-            $book->update(['status' => Book::STATUS_UNAVAILABLE]);
 
             $this->notify($next->user_id, new LibraryNotice(
                 'reservation_ready',
@@ -42,11 +47,9 @@ class Circulation
                 '"'.$book->title.'" disimpan untukmu sampai '.$next->expires_at->libraryTime()->translatedFormat('d M Y, H:i T').'. Ajukan pinjam sebelum itu.',
                 route('book.show', $book->slug),
             ));
-
-            return;
         }
 
-        $book->update(['status' => Book::STATUS_AVAILABLE]);
+        $book->syncAvailability();
     }
 
     /**
@@ -71,7 +74,7 @@ class Circulation
                 }
 
                 $reservation->update(['status' => Reservation::STATUS_EXPIRED]);
-                $this->releaseIfIdle($book);
+                $this->release($book);
             });
         }
 
@@ -93,19 +96,35 @@ class Circulation
             $reservation->update(['status' => Reservation::STATUS_CANCELLED]);
 
             if ($wasHeld) {
-                $this->releaseIfIdle($book);
+                $this->release($book);
             }
 
             return true;
         });
     }
 
-    /** Buku hilang: tidak ada salinan yang bisa diberikan ke antrean. */
-    public function cancelQueue(Book $book): void
+    /**
+     * Eksemplar pinjaman ini hilang: tandai eksemplarnya, dan bila tidak ada eksemplar
+     * lain yang beredar, batalkan antrean reservasinya. Buku harus sudah dikunci.
+     */
+    public function markCopyLost(Borrow $borrow, Book $book): void
     {
-        Reservation::where('book_id', $book->id)
-            ->active()
-            ->update(['status' => Reservation::STATUS_CANCELLED, 'updated_at' => now()]);
+        $copy = $borrow->book_copy_id ? BookCopy::find($borrow->book_copy_id) : null;
+        if (! $copy || ! $copy->isCirculating()) {
+            // Peminjaman lama tanpa catatan eksemplar: anggap eksemplar beredar yang tidak terpakai.
+            $copy = $book->freeCopy() ?? $book->copies()->where('condition', BookCopy::CIRCULATING)->orderBy('id')->first();
+        }
+        if ($copy) {
+            $copy->update(['condition' => BookCopy::LOST]);
+            $borrow->update(['book_copy_id' => $copy->id]);
+        }
+
+        if ($book->circulatingCopiesCount() === 0) {
+            Reservation::where('book_id', $book->id)
+                ->active()
+                ->update(['status' => Reservation::STATUS_CANCELLED, 'updated_at' => now()]);
+        }
+        $book->syncAvailability();
     }
 
     /**
@@ -188,16 +207,4 @@ class Circulation
         return $borrow->overdueDays() * (int) config('library.fine_per_day');
     }
 
-    /** Dipanggil dengan baris buku yang sudah dikunci. */
-    private function releaseIfIdle(Book $book): void
-    {
-        $inUse = Borrow::where('book_id', $book->id)
-            ->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])
-            ->exists()
-            || Reservation::where('book_id', $book->id)->where('status', Reservation::STATUS_READY)->exists();
-
-        if (! $inUse) {
-            $this->release($book);
-        }
-    }
 }

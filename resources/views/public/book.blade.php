@@ -95,6 +95,9 @@
                     @elseif ($book->isReadableOnline())
                         Karya public domain — dibaca langsung lewat Internet Archive, tanpa akun.
                     @elseif ($book->isAvailable())
+                        @if ($book->circulatingCopiesCount() > 1)
+                            {{ $book->availableCopiesCount() }} dari {{ $book->circulatingCopiesCount() }} eksemplar tersedia.
+                        @endif
                         Tersedia untuk peminjaman fisik selama {{ config('library.loan_days') }} hari. Terlambat dikenai denda {{ \App\Support\Money::rupiah(config('library.fine_per_day')) }} per hari.
                     @else
                         Buku fisik sedang dipinjam{{ $queueLength ? ' · '.$queueLength.' orang dalam antrean' : '' }}. Pesan untuk masuk antrean; buku disimpan {{ config('library.hold_days') }} hari begitu tiba giliranmu.

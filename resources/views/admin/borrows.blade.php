@@ -21,7 +21,7 @@
                     @foreach ($borrows as $borrow)
                         @php $late = $borrow->isOverdue(); @endphp
                         <tr>
-                            <td class="px-4 py-3"><a href="{{ route('book.show', $borrow->book->slug) }}" class="font-medium hover:underline line-clamp-1">{{ $borrow->book->title }}</a></td>
+                            <td class="px-4 py-3"><a href="{{ route('book.show', $borrow->book->slug) }}" class="font-medium hover:underline line-clamp-1">{{ $borrow->book->title }}</a>@if ($borrow->copy)<span class="font-mono text-xs text-ink-2">{{ $borrow->copy->code }}</span>@endif</td>
                             <td class="px-4 py-3"><span class="block">{{ $borrow->user->name }}</span><span class="text-xs text-ink-2">{{ $borrow->user->email }}</span></td>
                             <td @class(['px-4 py-3 tabular-nums', 'font-medium text-red-700' => $late])>{{ $borrow->returned_at?->libraryTime()->translatedFormat('d M Y') ?? '—' }}{{ $late ? ' · terlambat' : '' }}
                                 @if ($late && $borrow->accruingFine() > 0)<span class="block text-xs">denda berjalan <x-rupiah :amount="$borrow->accruingFine()" /></span>@endif
