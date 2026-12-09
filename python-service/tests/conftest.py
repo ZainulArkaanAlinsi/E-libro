@@ -29,7 +29,7 @@ def engine(tmp_path, monkeypatch):
         conn.execute(insert(db.users), [{"id": 1, "name": "Ani"}, {"id": 2, "name": "Budi"}])
         conn.execute(insert(db.books), [
             {**b, "slug": f"book-{b['id']}", "page_count": 100, "published_year": 2000,
-             "image": None, "borrow_count": "0", "status": "available"}
+             "image": None, "borrow_count": 0, "status": "available"}
             for b in BOOKS
         ])
         conn.execute(insert(db.borrows), [
