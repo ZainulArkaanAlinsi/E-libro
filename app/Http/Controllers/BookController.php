@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Book;
+use App\Models\BookCopy;
 use App\Models\BookCover;
 use App\Models\Borrow;
 use App\Models\Category;
@@ -35,13 +36,24 @@ class BookController extends Controller
     // Simpan buku baru beserta validasi input.
     public function store(Request $request)
     {
-        $data = $this->normalize($request, $request->validate($this->rules(), $this->messages()));
+        $data = $this->normalize($request, $request->validate(
+            $this->rules() + ['copies' => 'nullable|integer|between:1,50'],
+            $this->messages()
+        ));
+        $copies = (int) ($data['copies'] ?? 1);
+        unset($data['copies']);
 
         try {
             $data['image'] = $this->storeImage($request);
             $data['slug'] = Book::uniqueSlug($data['title']);
 
-            Book::create($data);
+            DB::transaction(function () use ($data, $copies) {
+                // Eksemplar pertama dibuat otomatis oleh Book::booted().
+                $book = Book::create($data);
+                for ($i = 1; $i < $copies; $i++) {
+                    $book->copies()->create(['code' => BookCopy::nextCode($book)]);
+                }
+            });
 
             return redirect()->route('book.index')->with('success', 'Buku ditambahkan.');
         } catch (\Throwable $e) {

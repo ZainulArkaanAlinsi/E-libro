@@ -6,6 +6,8 @@ use App\Models\Borrow;
 use App\Models\Reservation;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -119,4 +121,31 @@ it('withdraws only idle copies and can put them back', function () {
 
     $this->actingAs($member)->post(route('admin.copies.store', $book), ['quantity' => 1])->assertForbidden();
     $this->actingAs($this->admin)->get(route('book.edit', $book->slug))->assertOk()->assertSee('Eksemplar')->assertSee(sprintf('ELB-%06d-02', $book->id));
+});
+
+it('creates the requested number of copies with a new book', function () {
+    Storage::fake('public');
+
+    $this->actingAs($this->admin)->post(route('book.store'), [
+        'title' => 'Buku Tiga Eksemplar',
+        'description' => 'Deskripsi buku uji.',
+        'page_count' => 90,
+        'author' => 'Penulis Uji',
+        'published_year' => 2022,
+        'copies' => 3,
+        'image' => UploadedFile::fake()->image('c.jpg'),
+    ])->assertRedirect(route('book.index'));
+
+    $book = Book::where('title', 'Buku Tiga Eksemplar')->firstOrFail();
+    expect($book->copies()->count())->toBe(3)
+        ->and($book->availableCopiesCount())->toBe(3)
+        ->and($book->copies()->pluck('code')->all())->toEqualCanonicalizing([
+            sprintf('ELB-%06d-01', $book->id), sprintf('ELB-%06d-02', $book->id), sprintf('ELB-%06d-03', $book->id),
+        ]);
+
+    $this->actingAs($this->admin)->post(route('book.store'), [
+        'title' => 'Terlalu Banyak', 'description' => 'Deskripsi buku uji.', 'page_count' => 90,
+        'author' => 'Penulis Uji', 'published_year' => 2022, 'copies' => 51,
+        'image' => UploadedFile::fake()->image('c.jpg'),
+    ])->assertSessionHasErrors(['copies' => 'Jumlah eksemplar harus antara 1 dan 50.']);
 });

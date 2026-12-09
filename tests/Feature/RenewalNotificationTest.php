@@ -130,3 +130,17 @@ it('shows the bell, lists notifications and only follows internal links', functi
     $stranger = User::factory()->create();
     $this->actingAs($stranger)->get(route('notifications.open', $internal->id))->assertNotFound();
 });
+
+it('runs the daily tasks from the cron endpoint at most once per window', function () {
+    $member = User::factory()->create();
+    $book = Book::factory()->create();
+    Borrow::create([
+        'user_id' => $member->id, 'book_id' => $book->id, 'status' => Borrow::STATUS_BORROWED,
+        'borrowed_at' => now()->subDays(13), 'returned_at' => now()->addDay(),
+    ]);
+
+    $this->get(route('cron.daily'))->assertOk()->assertJson(['ran' => true, 'reminders_sent' => 1]);
+    $this->get(route('cron.daily'))->assertOk()->assertJson(['ran' => false]);
+
+    expect($member->notifications()->count())->toBe(1);
+});

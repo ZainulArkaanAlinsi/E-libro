@@ -45,6 +45,14 @@
                     <input id="page_count" name="page_count" type="number" inputmode="numeric" min="1" value="{{ $field('page_count') }}" required class="input">
                     @error('page_count')<p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>@enderror
                 </div>
+                @unless ($book->exists)
+                    <div>
+                        <label for="copies" class="label">Jumlah eksemplar</label>
+                        <input id="copies" name="copies" type="number" inputmode="numeric" min="1" max="50" value="{{ old('copies', 1) }}" required class="input" aria-describedby="copies-hint">
+                        <p id="copies-hint" class="mt-1.5 text-sm text-ink-2">Bisa ditambah lagi nanti dari halaman edit buku.</p>
+                        @error('copies')<p class="mt-1.5 text-sm text-red-700">{{ $message }}</p>@enderror
+                    </div>
+                @endunless
                 <div>
                     <label for="publisher" class="label">Penerbit <span class="font-normal text-ink-2">(opsional)</span></label>
                     <input id="publisher" name="publisher" value="{{ $field('publisher') }}" class="input">
