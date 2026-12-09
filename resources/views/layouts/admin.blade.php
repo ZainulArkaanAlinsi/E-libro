@@ -7,7 +7,7 @@
 <body class="min-h-screen bg-paper">
     @php
         $groups = [
-            'Ringkasan' => [['dashboard.index', 'chart', 'Dashboard']],
+            'Ringkasan' => [['dashboard.index', 'grid', 'Dashboard'], ['admin.reports', 'chart', 'Laporan']],
             'Koleksi' => [['book.index', 'book', 'Buku'], ['admin.categories', 'tag', 'Kategori']],
             'Sirkulasi' => [['dashboard.borrow-list', 'clipboard', 'Peminjaman'], ['admin.reservations', 'clock', 'Reservasi'], ['admin.fines', 'alert', 'Denda'], ['admin.reviews', 'star', 'Ulasan']],
             'Anggota' => [['admin.members', 'users', 'Anggota']],

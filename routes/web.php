@@ -3,6 +3,7 @@
 use App\Http\Controllers\Admin\CategoryController;
 use App\Http\Controllers\Admin\FineController;
 use App\Http\Controllers\Admin\MemberController as AdminMemberController;
+use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\ReservationController as AdminReservationController;
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowController;
@@ -91,6 +92,8 @@ Route::middleware(['auth', 'admin'])->prefix('/admin')->group(function () {
     Route::get('/reservations', [AdminReservationController::class, 'index'])->name('admin.reservations');
     Route::get('/fines', [FineController::class, 'index'])->name('admin.fines');
     Route::get('/reviews', [AdminReviewController::class, 'index'])->name('admin.reviews');
+    Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports');
+    Route::get('/reports/export', [ReportController::class, 'export'])->name('admin.reports.export');
     Route::patch('/reviews/{review}/toggle', [AdminReviewController::class, 'toggle'])->name('admin.reviews.toggle');
     Route::patch('/fines/{borrow}', [FineController::class, 'settle'])->name('admin.fines.settle');
 });
