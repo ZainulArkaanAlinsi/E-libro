@@ -1,4 +1,4 @@
-# Database: Postgres eksternal (Neon Free, tidak kedaluwarsa), bukan Render Postgres Free
+# Database: Postgres eksternal (Supabase Free, us-west-1, tidak kedaluwarsa), bukan Render Postgres Free
 # yang kedaluwarsa 30 hari. Connection string diisi manual di DB_URL dan DATABASE_URL.
 
 services:
@@ -20,8 +20,8 @@ services:
         sync: false
       - key: DB_CONNECTION
         value: pgsql
-      # Postgres eksternal (Neon, paket gratis tanpa kedaluwarsa). Isi di dashboard Render
-      # dengan connection string Neon, mis. postgresql://...neon.tech/neondb?sslmode=require
+      # Postgres eksternal (Supabase session pooler). Isi di dashboard Render, mis.
+      # postgresql://elibro.<ref>:<password>@aws-1-us-west-1.pooler.supabase.com:5432/postgres?sslmode=require
       - key: DB_URL
         sync: false
       - key: SESSION_DRIVER
