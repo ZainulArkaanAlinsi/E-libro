@@ -36,6 +36,13 @@
                 </div>
                 <h1 class="mt-4 font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-[42px]">{{ $book->title }}</h1>
                 <p class="mt-3 text-lg text-ink-2">oleh <span class="text-ink">{{ $book->author }}</span></p>
+                @if ($book->rating_count)
+                    <a href="#ulasan" class="mt-3 inline-flex items-center gap-2 text-sm text-ink-2 hover:text-ink">
+                        <x-stars :rating="$book->rating_avg" />
+                        <span class="font-medium text-ink">{{ number_format($book->rating_avg, 1, ',', '') }}</span>
+                        · {{ $book->rating_count }} ulasan
+                    </a>
+                @endif
 
                 {{-- Aksi utama: hanya yang benar-benar bisa dilakukan. --}}
                 <div class="mt-8 flex flex-wrap gap-3">
@@ -125,6 +132,8 @@
             </div>
         </article>
 
+        @include('public._reviews')
+
         @if (collect($recommendations)->isNotEmpty())
             <section class="mt-20" aria-labelledby="similar">
                 <x-section-header eyebrow="Mungkin kamu suka" title="Buku serupa" />
@@ -167,6 +176,13 @@
         'genre' => $book->category?->name,
         'url' => route('book.show', $book->slug),
         'isAccessibleForFree' => $book->isReadableOnline() ?: null,
+        'aggregateRating' => $book->rating_count ? [
+            '@type' => 'AggregateRating',
+            'ratingValue' => $book->rating_avg,
+            'ratingCount' => $book->rating_count,
+            'bestRating' => 5,
+            'worstRating' => 1,
+        ] : null,
     ], fn ($v) => $v !== null && $v !== '');
     $crumbs = [['Beranda', route('home')], ['Katalog', route('catalog')]];
     if ($book->category) { $crumbs[] = [$book->category->name, route('catalog.category', $book->category->slug)]; }

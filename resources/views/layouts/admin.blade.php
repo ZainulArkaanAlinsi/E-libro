@@ -9,7 +9,7 @@
         $groups = [
             'Ringkasan' => [['dashboard.index', 'chart', 'Dashboard']],
             'Koleksi' => [['book.index', 'book', 'Buku'], ['admin.categories', 'tag', 'Kategori']],
-            'Sirkulasi' => [['dashboard.borrow-list', 'clipboard', 'Peminjaman'], ['admin.reservations', 'clock', 'Reservasi'], ['admin.fines', 'alert', 'Denda']],
+            'Sirkulasi' => [['dashboard.borrow-list', 'clipboard', 'Peminjaman'], ['admin.reservations', 'clock', 'Reservasi'], ['admin.fines', 'alert', 'Denda'], ['admin.reviews', 'star', 'Ulasan']],
             'Anggota' => [['admin.members', 'users', 'Anggota']],
         ];
     @endphp

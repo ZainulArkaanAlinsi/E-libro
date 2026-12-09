@@ -68,6 +68,19 @@ class User extends Authenticatable
         return $this->hasMany(Reservation::class);
     }
 
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Boleh mengulas bila pernah meminjam bukunya atau membacanya online. */
+    public function canReview(Book $book): bool
+    {
+        return $this->borrows()->where('book_id', $book->id)
+            ->whereIn('status', [Borrow::STATUS_BORROWED, Borrow::STATUS_RETURNED])->exists()
+            || $this->readingSessions()->where('book_id', $book->id)->exists();
+    }
+
     public function finePayments()
     {
         return $this->hasMany(FinePayment::class);

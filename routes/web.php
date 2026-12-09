@@ -14,6 +14,8 @@ use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReaderController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\ReviewController;
+use App\Http\Controllers\Admin\ReviewController as AdminReviewController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -45,6 +47,8 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/favorites/{book}', [MemberController::class, 'toggleFavorite'])->name('favorite.toggle');
     Route::post('/reservations/{book}', [ReservationController::class, 'store'])->name('reservation.store');
     Route::delete('/reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservation.destroy');
+    Route::post('/book/{book}/reviews', [ReviewController::class, 'store'])->middleware('throttle:20,1')->name('review.store');
+    Route::delete('/reviews/{review}', [ReviewController::class, 'destroy'])->name('review.destroy');
     Route::get('/my/notifications', [NotificationController::class, 'index'])->name('notifications.index');
     Route::get('/my/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
     Route::post('/my/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
@@ -86,6 +90,8 @@ Route::middleware(['auth', 'admin'])->prefix('/admin')->group(function () {
     Route::get('/members', [AdminMemberController::class, 'index'])->name('admin.members');
     Route::get('/reservations', [AdminReservationController::class, 'index'])->name('admin.reservations');
     Route::get('/fines', [FineController::class, 'index'])->name('admin.fines');
+    Route::get('/reviews', [AdminReviewController::class, 'index'])->name('admin.reviews');
+    Route::patch('/reviews/{review}/toggle', [AdminReviewController::class, 'toggle'])->name('admin.reviews.toggle');
     Route::patch('/fines/{borrow}', [FineController::class, 'settle'])->name('admin.fines.settle');
 });
 Route::redirect('/borrow-list', '/admin/borrows', 301);

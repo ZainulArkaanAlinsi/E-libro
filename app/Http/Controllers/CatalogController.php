@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 
 class CatalogController extends Controller
 {
-    private const SORTS = ['newest', 'popular', 'title', 'year'];
+    private const SORTS = ['newest', 'popular', 'rating', 'title', 'year'];
 
     public function index(Request $request)
     {
@@ -45,6 +45,7 @@ class CatalogController extends Controller
 
         match ($sort) {
             'popular' => $query->withCount('borrows')->orderByDesc('borrows_count')->latest(),
+            'rating' => $query->orderByDesc('rating_avg')->orderByDesc('rating_count')->whereNotNull('rating_avg'),
             'title' => $query->orderBy('title'),
             'year' => $query->orderByDesc('published_year'),
             default => $query->latest(),
