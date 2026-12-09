@@ -6,7 +6,7 @@ E-Libro runs as three Render resources defined in `render.yaml`:
 |---|---|---|
 | `elibro-web` | Docker web service (Laravel 12, PHP 8.4) | Public site, member area, admin |
 | `elibro-python` | Python web service (FastAPI) | Recommendations, analytics, search, import |
-| `elibro-db` | Render Postgres | Shared database for both services |
+| Neon Postgres (external) | Neon Free plan | Shared database for both services |
 
 Pushing to `main` redeploys both services (blueprint auto-sync).
 
@@ -27,7 +27,7 @@ Pushing to `main` redeploys both services (blueprint auto-sync).
 | `APP_URL` | web | Set to the public origin (e.g. `https://library.example.org`) once a custom domain is used. |
 | `APP_NAME` | web | `E-Libro`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | web | Secrets. Admin created on first boot only; change the password after first login. |
-| `DB_CONNECTION`, `DB_URL` | web | Postgres connection from `elibro-db`. |
+| `DB_CONNECTION`, `DB_URL` | web | Neon connection string (`...?sslmode=require`), set by hand in the dashboard. The Python service reads the same value from `DATABASE_URL`. |
 | `PYTHON_SERVICE_URL` | web | **Public** URL of the Python service. Free instances cannot receive private-network traffic. |
 | `PYTHON_SERVICE_TIMEOUT` | web | Seconds; default 3, set to 8 on Render (cold starts). |
 | `DATABASE_URL`, `SERVICE_TOKEN` | python | DB connection and token for `POST /import`. |
@@ -50,7 +50,7 @@ Never commit real values. Local development uses process environment variables.
 
 ## Free-tier limits (read before a real launch)
 
-- **Free Postgres expires after 30 days** and has no backups. Upgrade to a paid plan before real users sign up.
+- The database lives on **Neon Free**: 1 GB storage and 100 CU-hours per month. It does not expire, but it suspends after 5 minutes idle, so the first query after that is slower. (Render Free Postgres was dropped because it expires 30 days after creation.)
 - Free web services **sleep after ~15 minutes idle**. The first request after sleep takes 30–60 s.
 - **Uploaded cover images are lost on every deploy** (ephemeral disk). Imported covers are external
   URLs and are not affected. For uploads, attach a Render Disk at `storage/app/public` or move
@@ -59,13 +59,13 @@ Never commit real values. Local development uses process environment variables.
 ## Backups & restore
 
 ```bash
-# Backup (connection string from Render → elibro-db → Connect → External)
+# Backup (connection string from the Neon console → Connect)
 pg_dump "$EXTERNAL_DATABASE_URL" --format=custom --file=elibro-$(date +%F).dump
 # Restore into an empty database
 pg_restore --clean --no-owner --dbname "$TARGET_DATABASE_URL" elibro-YYYY-MM-DD.dump
 ```
 
-Paid Render Postgres plans include daily backups and point-in-time recovery.
+Neon Free keeps a 6-hour restore window; take your own `pg_dump` for anything older.
 
 ## Health checks & monitoring
 
