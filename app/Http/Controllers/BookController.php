@@ -42,11 +42,11 @@ class BookController extends Controller
 
             Book::create($data);
 
-            return redirect()->route('book.index')->with('success', 'Book has been created successfully');
+            return redirect()->route('book.index')->with('success', 'Buku ditambahkan.');
         } catch (\Throwable $e) {
             report($e);
 
-            return redirect()->back()->with('error', 'Failed to create book')->withInput();
+            return redirect()->back()->with('error', 'Gagal menambahkan buku, coba lagi.')->withInput();
         }
     }
 
@@ -111,11 +111,11 @@ class BookController extends Controller
             $data['slug'] = Book::uniqueSlug($data['title'], $book->id);
             $book->update($data);
 
-            return redirect()->route('book.index')->with('success', 'Book has been updated successfully');
+            return redirect()->route('book.index')->with('success', 'Perubahan buku disimpan.');
         } catch (\Throwable $e) {
             report($e);
 
-            return redirect()->back()->with('error', 'Failed to update book')->withInput();
+            return redirect()->back()->with('error', 'Gagal menyimpan buku, coba lagi.')->withInput();
         }
     }
 
@@ -124,7 +124,7 @@ class BookController extends Controller
         $book = Book::where('slug', $request->slug)->first();
 
         if (! $book) {
-            return redirect()->back()->with('error', 'Book not found');
+            return redirect()->back()->with('error', 'Buku tidak ditemukan.');
         }
 
         // Peminjaman aktif atau denda yang belum selesai ikut terhapus bila buku dihapus.
@@ -133,7 +133,7 @@ class BookController extends Controller
                 ->orWhere(fn ($q) => $q->where('fine_amount', '>', 0)->whereNull('fine_settled_at')))
             ->exists();
         if ($hasActiveBorrow) {
-            return redirect()->back()->with('error', 'Book is still being borrowed or requested, or has an unsettled fine');
+            return redirect()->back()->with('error', 'Buku masih dipinjam, diajukan, atau punya denda yang belum selesai.');
         }
 
         DB::transaction(function () use ($book) {
@@ -146,7 +146,7 @@ class BookController extends Controller
             Storage::disk('public')->delete($path);
         }
 
-        return redirect()->route('book.index')->with('success', 'Book deleted successfully');
+        return redirect()->route('book.index')->with('success', 'Buku dihapus.');
     }
 
     private function normalize(Request $request, array $data): array

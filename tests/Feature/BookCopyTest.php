@@ -39,7 +39,7 @@ it('lets several members borrow the same title until the copies run out', functi
     expect($book->fresh()->status)->toBe('unavailable')
         ->and(Borrow::pluck('book_copy_id')->unique())->toHaveCount(2);
 
-    $this->actingAs($c)->post(route('borrow.request', $book->id))->assertSessionHas('error', 'Book is unavailable');
+    $this->actingAs($c)->post(route('borrow.request', $book->id))->assertSessionHas('error', 'Buku ini sedang tidak tersedia.');
     $this->actingAs($c)->post(route('reservation.store', $book))->assertSessionHas('success');
 
     // Satu eksemplar kembali: langsung disimpan untuk pemesan, bukunya tetap tidak tersedia.

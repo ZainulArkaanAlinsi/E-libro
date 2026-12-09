@@ -96,7 +96,7 @@ it('holds a returned book for the first reserver only', function () {
 
     // Orang lain tidak bisa menyerobot buku yang sedang disimpan.
     $this->actingAs(User::factory()->create())->post(route('borrow.request', $book->id))
-        ->assertSessionHas('error', 'Book is unavailable');
+        ->assertSessionHas('error', 'Buku ini sedang tidak tersedia.');
 
     $this->actingAs($first)->post(route('borrow.request', $book->id))->assertRedirect(route('dashboard.index'));
     expect($hold->fresh()->status)->toBe('fulfilled')
@@ -118,7 +118,7 @@ it('passes an expired hold to the next reserver, then frees the book', function 
         ->and(Reservation::where('user_id', $second->id)->first()->status)->toBe('ready');
 
     // Pemesan yang sudah kedaluwarsa tidak bisa lagi mengambil buku.
-    $this->actingAs($first)->post(route('borrow.request', $book->id))->assertSessionHas('error', 'Book is unavailable');
+    $this->actingAs($first)->post(route('borrow.request', $book->id))->assertSessionHas('error', 'Buku ini sedang tidak tersedia.');
 
     $this->travel(4)->days();
     $this->get(route('book.show', $book->slug))->assertOk();
@@ -169,7 +169,7 @@ it('charges nothing for an on-time return', function () {
     [, $loan] = borrowedBook(null, ['returned_at' => now()->addDay()]);
 
     $this->actingAs(circulationAdmin())->patch(route('borrow.return'), ['id' => $loan->id])
-        ->assertSessionHas('success', 'Book marked as returned');
+        ->assertSessionHas('success', 'Buku dicatat kembali.');
 
     expect($loan->fresh()->fine_amount)->toBe(0);
 });
