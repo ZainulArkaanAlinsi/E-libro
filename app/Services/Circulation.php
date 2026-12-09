@@ -199,7 +199,24 @@ class Circulation
     /** Kirim pemberitahuan ke anggota; dipakai juga oleh alur admin. */
     public function notify(int $userId, LibraryNotice $notice): void
     {
-        User::find($userId)?->notify($notice);
+        $user = User::find($userId);
+        if (! $user) {
+            return;
+        }
+
+        $user->notify($notice);
+
+        // Email dikirim setelah respons selesai: tidak menahan transaksi atau
+        // halaman, dan kegagalan SMTP tidak membatalkan aksi pustakawan.
+        if (config('library.mail_notifications') && filled($user->email)) {
+            app()->terminating(function () use ($user, $notice) {
+                try {
+                    $user->notifyNow($notice, ['mail']);
+                } catch (\Throwable $e) {
+                    report($e);
+                }
+            });
+        }
     }
 
     public function lateFine(Borrow $borrow): int

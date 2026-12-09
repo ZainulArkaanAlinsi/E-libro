@@ -40,6 +40,25 @@ Pushing to `main` redeploys both services (blueprint auto-sync).
 
 Never commit real values. Local development uses process environment variables.
 
+## Email notifications (optional)
+
+Circulation notices (approved, declined, due soon, fines, reservation ready) always appear in the
+in-app bell. To also email them, set these on `elibro-web` and redeploy:
+
+| Variable | Value |
+|---|---|
+| `MAIL_MAILER` | `smtp` |
+| `MAIL_HOST` | `smtp-relay.brevo.com` |
+| `MAIL_PORT` | `2525` (Render Free blocks outbound 25, 465 and 587) |
+| `MAIL_USERNAME` | Brevo SMTP login (Settings > SMTP & API > SMTP) |
+| `MAIL_PASSWORD` | Brevo **SMTP key**, not the API key. Secret: set it in the dashboard only. |
+| `MAIL_FROM_ADDRESS` | A sender verified in Brevo |
+| `MAIL_FROM_NAME` | `E-Libro` |
+| `LIBRARY_MAIL_NOTIFICATIONS` | `true` |
+
+Emails are sent after the response, so a mail failure is logged and never blocks the action.
+Without a verified domain, messages sent from a free webmail address may land in spam.
+
 ## Custom domain & HTTPS
 
 1. Render dashboard → `elibro-web` → Settings → Custom Domains → add the domain.
