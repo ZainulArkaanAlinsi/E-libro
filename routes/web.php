@@ -10,6 +10,7 @@ use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\CoverController;
+use App\Http\Controllers\CronController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinePaymentController;
 use App\Http\Controllers\MemberController;
@@ -32,6 +33,7 @@ Route::get('/book/{slug}', [BookController::class, 'show'])->name('book.show');
 Route::get('/read/{slug}', [ReaderController::class, 'show'])->name('read');
 Route::get('/covers/{filename}', [CoverController::class, 'show'])
     ->where('filename', '[A-Za-z0-9._-]+')->name('cover.show');
+Route::get('/cron/daily', [CronController::class, 'daily'])->middleware('throttle:10,1')->name('cron.daily');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PublicController::class, 'robots'])->name('robots');
 Route::get('/{page}', [PublicController::class, 'page'])
