@@ -43,7 +43,7 @@
                     <div>
                         <label for="f-sort" class="label">Urutkan</label>
                         <select id="f-sort" name="sort" class="input">
-                            @foreach (['newest' => 'Terbaru', 'popular' => 'Paling sering dipinjam', 'title' => 'Judul A–Z', 'year' => 'Tahun terbit'] as $value => $label)
+                            @foreach (['newest' => 'Terbaru', 'popular' => 'Paling sering dipinjam', 'rating' => 'Rating tertinggi', 'title' => 'Judul A–Z', 'year' => 'Tahun terbit'] as $value => $label)
                                 <option value="{{ $value }}" @selected($sort === $value)>{{ $label }}</option>
                             @endforeach
                         </select>

@@ -60,7 +60,24 @@ class Book extends Model
             'borrow_count' => 'integer',
             'published_year' => 'integer',
             'is_published' => 'boolean',
+            'rating_count' => 'integer',
+            'rating_avg' => 'float',
         ];
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Hitung ulang ringkasan rating dari ulasan yang tampil. */
+    public function refreshRating(): void
+    {
+        $stats = $this->reviews()->visible()->selectRaw('COUNT(*) as c, AVG(rating) as a')->first();
+        $this->forceFill([
+            'rating_count' => (int) $stats->c,
+            'rating_avg' => $stats->c ? round((float) $stats->a, 2) : null,
+        ])->save();
     }
 
     public function borrows()

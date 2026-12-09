@@ -76,7 +76,11 @@ class BookController extends Controller
         $myReservation = $user ? $user->reservations()->where('book_id', $book->id)->active()->first() : null;
         $queueLength = Reservation::where('book_id', $book->id)->where('status', Reservation::STATUS_WAITING)->count();
 
-        return view('public.book', compact('book', 'recommendations', 'myBorrow', 'isFavorite', 'myReservation', 'queueLength'));
+        $reviews = $book->reviews()->visible()->with('user:id,name')->latest()->take(20)->get();
+        $myReview = $user ? $user->reviews()->where('book_id', $book->id)->first() : null;
+        $canReview = $user && ! $user->isAdmin() && ($myReview || $user->canReview($book));
+
+        return view('public.book', compact('book', 'recommendations', 'myBorrow', 'isFavorite', 'myReservation', 'queueLength', 'reviews', 'myReview', 'canReview'));
     }
 
     public function edit(Request $request)
