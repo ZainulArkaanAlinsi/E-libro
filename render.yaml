@@ -1,8 +1,5 @@
-databases:
-  - name: elibro-db
-    plan: free
-    databaseName: elibro
-    user: elibro
+# Database: Postgres eksternal (Neon Free, tidak kedaluwarsa), bukan Render Postgres Free
+# yang kedaluwarsa 30 hari. Connection string diisi manual di DB_URL dan DATABASE_URL.
 
 services:
   # Laravel (web, auth, peminjaman) - Docker
@@ -23,10 +20,10 @@ services:
         sync: false
       - key: DB_CONNECTION
         value: pgsql
+      # Postgres eksternal (Neon, paket gratis tanpa kedaluwarsa). Isi di dashboard Render
+      # dengan connection string Neon, mis. postgresql://...neon.tech/neondb?sslmode=require
       - key: DB_URL
-        fromDatabase:
-          name: elibro-db
-          property: connectionString
+        sync: false
       - key: SESSION_DRIVER
         value: database
       - key: CACHE_STORE
@@ -50,9 +47,8 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.13"
+      # Sama dengan DB_URL milik service Laravel.
       - key: DATABASE_URL
-        fromDatabase:
-          name: elibro-db
-          property: connectionString
+        sync: false
       - key: SERVICE_TOKEN
         generateValue: true
