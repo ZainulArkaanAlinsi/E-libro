@@ -176,7 +176,7 @@ class Book extends Model
             return $this->image;
         }
         if ($this->image) {
-            return asset('storage/book-images/'.$this->image);
+            return route('cover.show', $this->image);
         }
 
         $title = e(Str::limit($this->title ?? 'E-Libro', 28));

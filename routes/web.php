@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\ReservationController as AdminReservationControll
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\BorrowController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\CoverController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinePaymentController;
 use App\Http\Controllers\MemberController;
@@ -29,6 +30,8 @@ Route::get('/catalog', [CatalogController::class, 'index'])->name('catalog');
 Route::get('/catalog/categories/{slug}', [CatalogController::class, 'category'])->name('catalog.category');
 Route::get('/book/{slug}', [BookController::class, 'show'])->name('book.show');
 Route::get('/read/{slug}', [ReaderController::class, 'show'])->name('read');
+Route::get('/covers/{filename}', [CoverController::class, 'show'])
+    ->where('filename', '[A-Za-z0-9._-]+')->name('cover.show');
 Route::get('/sitemap.xml', [PublicController::class, 'sitemap'])->name('sitemap');
 Route::get('/robots.txt', [PublicController::class, 'robots'])->name('robots');
 Route::get('/{page}', [PublicController::class, 'page'])

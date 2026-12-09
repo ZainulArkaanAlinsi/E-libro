@@ -120,7 +120,8 @@ it('creates books with unique slugs', function () {
 
     $book = Book::where('title', 'Hello World')->first();
     expect($book->slug)->toBe('hello-world-2');
-    Storage::disk('public')->assertExists('book-images/'.$book->image);
+    expect(\App\Models\BookCover::where('filename', $book->image)->exists())->toBeTrue();
+    $this->get($book->cover_url)->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 });
 
 it('refuses to delete a book that is being borrowed', function () {
@@ -156,4 +157,35 @@ it('logs in with valid credentials and shows a clear error otherwise', function 
     $this->post(route('login'), ['email' => 'a@b.com', 'password' => 'secret123'])
         ->assertRedirect(route('dashboard.index'));
     $this->assertAuthenticated();
+});
+
+it('replaces and deletes uploaded covers stored in the database', function () {
+    Storage::fake('public');
+    $admin = admin();
+    $this->actingAs($admin)->post(route('book.store'), [
+        'title' => 'Sampul Uji',
+        'description' => 'Deskripsi buku.',
+        'page_count' => 120,
+        'author' => 'Penulis',
+        'published_year' => 2021,
+        'image' => UploadedFile::fake()->image('a.png'),
+    ]);
+    $book = Book::where('title', 'Sampul Uji')->first();
+    $first = $book->image;
+
+    $this->actingAs($admin)->post(route('book.update', $book->slug), [
+        'title' => 'Sampul Uji',
+        'description' => 'Deskripsi buku.',
+        'page_count' => 120,
+        'author' => 'Penulis',
+        'published_year' => 2021,
+        'image' => UploadedFile::fake()->image('b.png'),
+    ]);
+    $book->refresh();
+    expect($book->image)->not->toBe($first)
+        ->and(\App\Models\BookCover::where('filename', $first)->exists())->toBeFalse();
+    $this->get(route('cover.show', $first))->assertNotFound();
+
+    $this->actingAs($admin)->delete(route('book.delete', $book->slug));
+    expect(\App\Models\BookCover::count())->toBe(0);
 });
