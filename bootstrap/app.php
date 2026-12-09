@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         // Render/hosting meneruskan HTTPS lewat proxy.
         $middleware->trustProxies(at: '*');
+        $middleware->web(append: [\App\Http\Middleware\SendDueReminders::class]);
         $middleware->redirectGuestsTo(fn () => route('sign-in-form'));
         $middleware->redirectUsersTo(fn () => route('dashboard.index'));
     })

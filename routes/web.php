@@ -10,6 +10,7 @@ use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FinePaymentController;
 use App\Http\Controllers\MemberController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\PublicController;
 use App\Http\Controllers\ReaderController;
 use App\Http\Controllers\ReservationController;
@@ -44,6 +45,9 @@ Route::middleware(['auth'])->group(function () {
     Route::post('/favorites/{book}', [MemberController::class, 'toggleFavorite'])->name('favorite.toggle');
     Route::post('/reservations/{book}', [ReservationController::class, 'store'])->name('reservation.store');
     Route::delete('/reservations/{reservation}', [ReservationController::class, 'destroy'])->name('reservation.destroy');
+    Route::get('/my/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::get('/my/notifications/{id}', [NotificationController::class, 'open'])->name('notifications.open');
+    Route::post('/my/notifications/read-all', [NotificationController::class, 'readAll'])->name('notifications.read-all');
     Route::post('/my/fines/pay', [FinePaymentController::class, 'store'])->middleware('throttle:20,1')->name('fine-payment.store');
     Route::get('/my/payments/{payment}', [FinePaymentController::class, 'show'])->name('fine-payment.show');
     Route::post('/my/payments/{payment}/pay', [FinePaymentController::class, 'pay'])->middleware('throttle:20,1')->name('fine-payment.pay');
@@ -51,6 +55,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::name('borrow.')->prefix('/borrows')->group(function () {
         Route::post('/request/{id}', [BorrowController::class, 'request'])->name('request');
+        Route::post('/{borrow}/renew', [BorrowController::class, 'renew'])->name('renew');
 
         Route::middleware(['admin'])->group(function () {
             Route::patch('/accept', [BorrowController::class, 'accept'])->name('accept');
