@@ -23,4 +23,7 @@ return [
 
     // Berapa kali satu pinjaman boleh diperpanjang (tiap kali menambah loan_days).
     'max_renewals' => (int) env('LIBRARY_MAX_RENEWALS', 1),
+
+    // Kirim salinan notifikasi ke email anggota (butuh MAIL_* terisi).
+    'mail_notifications' => (bool) env('LIBRARY_MAIL_NOTIFICATIONS', false),
 ];

@@ -144,3 +144,34 @@ it('runs the daily tasks from the cron endpoint at most once per window', functi
 
     expect($member->notifications()->count())->toBe(1);
 });
+
+it('emails notices only when mail notifications are enabled', function () {
+    \Illuminate\Support\Facades\Notification::fake();
+    $member = User::factory()->create();
+    $notice = new \App\Notifications\LibraryNotice('test', 'Judul', 'Isi', '/my/borrows');
+
+    config(['library.mail_notifications' => false]);
+    app(\App\Services\Circulation::class)->notify($member->id, $notice);
+    app()->terminate();
+    \Illuminate\Support\Facades\Notification::assertSentTo($member, \App\Notifications\LibraryNotice::class,
+        fn ($n, array $channels) => $channels === ['database']);
+    \Illuminate\Support\Facades\Notification::assertCount(1);
+
+    config(['library.mail_notifications' => true]);
+    app(\App\Services\Circulation::class)->notify($member->id, $notice);
+    app()->terminate();
+    \Illuminate\Support\Facades\Notification::assertSentTo($member, \App\Notifications\LibraryNotice::class,
+        fn ($n, array $channels) => $channels === ['mail']);
+});
+
+it('renders the notice email in Indonesian with an absolute link', function () {
+    $member = User::factory()->create(['name' => 'Sari']);
+    $mail = (new \App\Notifications\LibraryNotice('due_soon', 'Tenggat besok', 'Kembalikan buku besok.', '/my/borrows'))->toMail($member);
+    $html = (string) $mail->render();
+
+    expect($mail->subject)->toContain('Tenggat besok')
+        ->and($html)->toContain('Halo, Sari')
+        ->and($html)->toContain('Kembalikan buku besok.')
+        ->and($html)->toContain(url('/my/borrows'))
+        ->and($html)->toContain('salin dan tempel alamat berikut');
+});
