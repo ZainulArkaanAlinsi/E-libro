@@ -31,15 +31,11 @@ class ReservationController extends Controller
         $error = DB::transaction(function () use ($book, $user) {
             $book = Book::lockForUpdate()->find($book->id);
 
-            if ($book->isAvailable()) {
-                return 'Buku ini sedang tersedia. Ajukan pinjam langsung.';
-            }
-
-            // Buku tidak tersedia tetapi tidak ada yang memegangnya: hilang / keluar sirkulasi.
-            $held = $book->borrows()->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->exists()
-                || Reservation::where('book_id', $book->id)->where('status', Reservation::STATUS_READY)->exists();
-            if (! $held) {
+            if ($book->circulatingCopiesCount() === 0) {
                 return 'Buku ini sedang tidak dalam sirkulasi, jadi belum bisa dipesan.';
+            }
+            if ($book->availableCopiesCount() > 0) {
+                return 'Buku ini sedang tersedia. Ajukan pinjam langsung.';
             }
 
             if ($user->borrows()->where('book_id', $book->id)->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->exists()) {

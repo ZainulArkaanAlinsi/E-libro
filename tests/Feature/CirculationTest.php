@@ -34,6 +34,10 @@ function borrowedBook(?User $holder = null, array $borrow = []): array
         'status' => 'borrowed',
         'returned_at' => now()->addDays(7),
     ], $borrow));
+    if ($loan->status === 'lost') {
+        // Buku hilang = eksemplarnya keluar dari sirkulasi.
+        $book->copies()->update(['condition' => 'lost']);
+    }
 
     return [$book, $loan];
 }

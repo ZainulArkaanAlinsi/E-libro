@@ -30,6 +30,7 @@ class Borrow extends Model
         'fine_payment_id',
         'renewal_count',
         'due_reminder_sent_at',
+        'book_copy_id',
     ];
 
     protected $attributes = [
@@ -56,6 +57,11 @@ class Borrow extends Model
     public function book()
     {
         return $this->belongsTo(Book::class);
+    }
+
+    public function copy()
+    {
+        return $this->belongsTo(BookCopy::class, 'book_copy_id');
     }
 
     public function finePayment()

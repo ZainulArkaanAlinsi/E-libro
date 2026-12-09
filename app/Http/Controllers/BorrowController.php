@@ -44,17 +44,21 @@ class BorrowController extends Controller
                 ->lockForUpdate()
                 ->first();
 
-            if (! $book->isAvailable() && ! $hold) {
+            if (! $hold && (! $book->isAvailable() || $book->availableCopiesCount() < 1)) {
                 return 'Book is unavailable';
+            }
+            if ($user->borrows()->where('book_id', $book->id)->whereIn('status', [Borrow::STATUS_PENDING, Borrow::STATUS_BORROWED])->exists()) {
+                return 'Kamu sedang meminjam atau mengajukan buku ini.';
             }
 
             $user->borrows()->create([
                 'book_id' => $book->id,
+                'book_copy_id' => $hold?->book_copy_id ?? $book->freeCopy()?->id,
                 'status' => Borrow::STATUS_PENDING,
                 'returned_at' => now()->addDays((int) config('library.loan_days')),
             ]);
-            $book->update(['status' => Book::STATUS_UNAVAILABLE]);
             $hold?->update(['status' => Reservation::STATUS_FULFILLED]);
+            $book->syncAvailability();
 
             return null;
         });
@@ -84,8 +88,8 @@ class BorrowController extends Controller
                 'status' => Borrow::STATUS_BORROWED,
                 'returned_at' => now()->addDays((int) config('library.loan_days')),
             ]);
-            $borrow->book->update(['status' => Book::STATUS_UNAVAILABLE]);
             $borrow->book->increment('borrow_count');
+            $borrow->book->syncAvailability();
             $this->circulation->notify($borrow->user_id, new LibraryNotice(
                 'borrow_accepted',
                 'Peminjaman disetujui',
@@ -137,14 +141,14 @@ class BorrowController extends Controller
 
     public function markLost(Request $request): RedirectResponse
     {
-        // Buku hilang tetap unavailable; antrean reservasinya dibatalkan.
+        // Eksemplarnya dicatat hilang; antrean dibatalkan hanya bila tidak ada eksemplar lain.
         return $this->transition($request, Borrow::STATUS_BORROWED, function (Borrow $borrow) {
             $borrow->closed_at = now();
             $borrow->update([
                 'status' => Borrow::STATUS_LOST,
                 'fine_amount' => $this->circulation->lateFine($borrow) + (int) config('library.lost_book_fee'),
             ]);
-            $this->circulation->cancelQueue($borrow->book);
+            $this->circulation->markCopyLost($borrow, $borrow->book);
             $this->circulation->notify($borrow->user_id, new LibraryNotice(
                 'fine_recorded',
                 'Buku dicatat hilang',
