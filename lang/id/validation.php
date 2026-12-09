@@ -55,6 +55,7 @@ return [
         'body' => 'ulasan',
         'quantity' => 'jumlah eksemplar',
         'condition' => 'kondisi eksemplar',
+        'copies' => 'jumlah eksemplar',
         'method' => 'metode pembayaran',
         'settlement' => 'penyelesaian denda',
         'from' => 'tanggal mulai',
